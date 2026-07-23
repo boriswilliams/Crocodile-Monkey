@@ -9,6 +9,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import './style.css';
 
+import { createLizard } from './lizard';
+
 // Renderer
 
 const renderer = new WebGLRenderer();
@@ -31,6 +33,10 @@ new OrbitControls(camera, renderer.domElement);
 
 const gridHelper = new GridHelper(100, 100, 0xffffff, 0x808080);
 scene.add(gridHelper);
+
+// Lizard
+
+createLizard(scene);
 
 // Animate
 
