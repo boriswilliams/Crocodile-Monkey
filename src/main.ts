@@ -36,12 +36,14 @@ scene.add(gridHelper);
 
 // Lizard
 
-createLizard(scene);
+const updateLizard = createLizard(scene);
 
 // Animate
 
 function animate(): void {
   requestAnimationFrame(animate);
+
+  updateLizard();
 
   renderer.render(scene, camera);
 }
