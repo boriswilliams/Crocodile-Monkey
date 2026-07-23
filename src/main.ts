@@ -5,6 +5,8 @@ import {
   WebGLRenderer
 } from 'three';
 
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+
 import './style.css';
 
 const scene = new Scene();
@@ -12,11 +14,12 @@ const scene = new Scene();
 const camera = new PerspectiveCamera();
 
 camera.position.set(0, 1, 0);
-camera.lookAt(0, 0, 100);
 
 const renderer = new WebGLRenderer();
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
+
+new OrbitControls(camera, renderer.domElement);
 
 const gridHelper = new GridHelper(100, 100, 0xffffff, 0x808080);
 scene.add(gridHelper);
