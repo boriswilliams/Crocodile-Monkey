@@ -9,20 +9,30 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import './style.css';
 
-const scene = new Scene();
-
-const camera = new PerspectiveCamera();
-
-camera.position.set(0, 1, 0);
+// Renderer
 
 const renderer = new WebGLRenderer();
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
 
+// Scene
+
+const scene = new Scene();
+
+// Camera
+
+const camera = new PerspectiveCamera();
+
+camera.position.set(3, 1, 5);
+
 new OrbitControls(camera, renderer.domElement);
+
+// Grid
 
 const gridHelper = new GridHelper(100, 100, 0xffffff, 0x808080);
 scene.add(gridHelper);
+
+// Animate
 
 function animate(): void {
   requestAnimationFrame(animate);
@@ -31,6 +41,8 @@ function animate(): void {
 }
 
 animate();
+
+// Listen for resize
 
 window.addEventListener('resize', (): void => {
   camera.aspect = window.innerWidth / window.innerHeight;
