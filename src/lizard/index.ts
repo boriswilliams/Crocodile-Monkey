@@ -9,11 +9,11 @@ import {
   Vector3
 } from 'three';
 
-
+import { applyElasticConstraint, getYNormal } from './utils';
 
 export function createLizard(scene: Scene): () => void {
 
-  // Setup joints
+  // Joints
 
   const joints = {
     head:     new Vector3( 0,     0.25,  -0.5 ),
@@ -41,6 +41,53 @@ export function createLizard(scene: Scene): () => void {
     tail4:    new Vector3( 0,     0.25,   0.7 ),
   };
 
+  type JointName = keyof typeof joints;
+
+  // Constraints
+
+  const constraints = {
+    head: {
+      neck: joints.head.distanceTo(joints.neck),
+    },
+    neck: {
+      shoulder: joints.neck.distanceTo(joints.shoulder),
+    },
+    shoulder: {
+      elbowL: joints.shoulder.distanceTo(joints.elbowL),
+      elbowR: joints.shoulder.distanceTo(joints.elbowR),
+      hip: joints.shoulder.distanceTo(joints.hip),
+    },
+    elbowL: {
+      handL: joints.elbowL.distanceTo(joints.handL),
+    },
+    elbowR: {
+      handR: joints.elbowR.distanceTo(joints.handR),
+    },
+    hip: {
+      kneeL: joints.hip.distanceTo(joints.kneeL),
+      kneeR: joints.hip.distanceTo(joints.kneeR),
+      tail1: joints.hip.distanceTo(joints.tail1),
+    },
+    kneeL: {
+      footL: joints.kneeL.distanceTo(joints.footL),
+    },
+    kneeR: {
+      footR: joints.kneeR.distanceTo(joints.footR),
+    },
+    tail1: {
+      tail2: joints.tail1.distanceTo(joints.tail2),
+    },
+    tail2: {
+      tail3: joints.tail2.distanceTo(joints.tail3),
+    },
+    tail3: {
+      tail4: joints.tail3.distanceTo(joints.tail4),
+    },
+  } satisfies Partial<Record<JointName, Partial<Record<JointName, number>>>>;
+
+  type LeadJoint = keyof typeof constraints;
+  type DrawJoint<L extends LeadJoint> = keyof (typeof constraints)[L];
+
   // Add joints to scene
 
   const jointGeometry = new BufferGeometry();
@@ -55,9 +102,56 @@ export function createLizard(scene: Scene): () => void {
   const boneLines = new LineSegments(boneGeometry, boneMaterial);
   scene.add(boneLines);
 
+  // Movement
+
+  let forwards = false;
+  let left     = false;
+  let right    = false;
+
+  window.addEventListener('keydown', ev => {
+    if (ev.key === 'w') forwards = true;
+    if (ev.key === 'a') left = true;
+    if (ev.key === 'd') right = true;
+  });
+
+  window.addEventListener('keyup', ev => {
+    if (ev.key === 'w') forwards = false;
+    if (ev.key === 'a') left = false;
+    if (ev.key === 'd') right = false;
+  });
+
   // Rerender points
 
   function update() {
+
+    // Move lead joints
+
+    if (forwards) {
+      const direction = new Vector3().subVectors(joints.head, joints.neck).normalize();
+      joints.head.addScaledVector(direction, 0.01);
+    }
+
+    if (left) {
+      const direction = getYNormal(joints.head, joints.neck);
+      joints.head.addScaledVector(direction, -0.005);
+    }
+
+    if (right) {
+      const direction = getYNormal(joints.head, joints.neck);
+      joints.head.addScaledVector(direction, 0.005);
+    }
+
+    // Apply constraints
+
+    for (const lead in constraints) {
+      for (const draw in constraints[lead as LeadJoint]) {
+        applyElasticConstraint(
+          joints[lead as LeadJoint],
+          joints[draw as DrawJoint<LeadJoint>],
+          constraints[lead as LeadJoint][draw as DrawJoint<LeadJoint>]
+        );
+      }
+    }
 
     // Build joint positions to render
 
