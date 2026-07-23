@@ -16,29 +16,29 @@ export function createLizard(scene: Scene): () => void {
   // Setup joints
 
   const joints = {
-    head:     new Vector3( 0,     0.25, -0.5 ),
-    neck:     new Vector3( 0,     0.25, -0.35),
+    head:     new Vector3( 0,     0.25,  -0.5 ),
+    neck:     new Vector3( 0,     0.25,  -0.35),
 
-    shoulder: new Vector3( 0,     0.25, -0.3 ),
+    shoulder: new Vector3( 0,     0.25,  -0.3 ),
 
     elbowL:   new Vector3(-0.19,  0.18,  -0.2 ),
     elbowR:   new Vector3( 0.19,  0.18,  -0.2 ),
 
-    handL:    new Vector3(-0.14,  0,    -0.25),
-    handR:    new Vector3( 0.14,  0,    -0.25),
+    handL:    new Vector3(-0.14,  0,     -0.25),
+    handR:    new Vector3( 0.14,  0,     -0.25),
 
-    hip:      new Vector3( 0,     0.25,  0.3 ),
+    hip:      new Vector3( 0,     0.25,   0.3 ),
 
     kneeL:    new Vector3(-0.19,  0.18,   0.2 ),
     kneeR:    new Vector3( 0.19,  0.18,   0.2 ),
 
-    footL:    new Vector3(-0.25,  0,     0.25),
-    footR:    new Vector3( 0.25,  0,     0.25),
+    footL:    new Vector3(-0.25,  0,      0.25),
+    footR:    new Vector3( 0.25,  0,      0.25),
 
-    tail1:    new Vector3( 0,     0.25,  0.4 ),
-    tail2:    new Vector3( 0,     0.25,  0.5 ),
-    tail3:    new Vector3( 0,     0.25,  0.6 ),
-    tail4:    new Vector3( 0,     0.25,  0.7 ),
+    tail1:    new Vector3( 0,     0.25,   0.4 ),
+    tail2:    new Vector3( 0,     0.25,   0.5 ),
+    tail3:    new Vector3( 0,     0.25,   0.6 ),
+    tail4:    new Vector3( 0,     0.25,   0.7 ),
   };
 
   // Add joints to scene
