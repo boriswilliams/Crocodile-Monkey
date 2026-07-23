@@ -40,10 +40,16 @@ const updateLizard = createLizard(scene);
 
 // Animate
 
+let time = Date.now();
+
 function animate(): void {
   requestAnimationFrame(animate);
 
-  updateLizard();
+  const newTime = Date.now();
+
+  updateLizard((newTime - time) / 1000);
+
+  time = newTime;
 
   renderer.render(scene, camera);
 }

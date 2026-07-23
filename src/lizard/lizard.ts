@@ -12,7 +12,7 @@ import {
 import { BONES, JOINTS, type JointName } from './structure';
 import { applyElasticConstraint, getYNormal } from './utils';
 
-export function createLizard(scene: Scene): () => void {
+export function createLizard(scene: Scene): (secs: number) => void {
 
   // Joints
 
@@ -71,23 +71,23 @@ export function createLizard(scene: Scene): () => void {
 
   // Render points
 
-  function update() {
+  function update(secs: number) {
 
     // Move lead joints
 
     if (forwards) {
       const direction = new Vector3().subVectors(jointVectors.head, jointVectors.neck).normalize();
-      jointVectors.head.addScaledVector(direction, 0.01);
+      jointVectors.head.addScaledVector(direction, 1 * secs);
     }
 
     if (left) {
       const direction = getYNormal(jointVectors.head, jointVectors.neck);
-      jointVectors.head.addScaledVector(direction, -0.005);
+      jointVectors.head.addScaledVector(direction, -0.4 * secs);
     }
 
     if (right) {
       const direction = getYNormal(jointVectors.head, jointVectors.neck);
-      jointVectors.head.addScaledVector(direction, 0.005);
+      jointVectors.head.addScaledVector(direction, 0.4 * secs);
     }
 
     // Apply constraints
