@@ -33,31 +33,27 @@ const alignerMaterial = new LineBasicMaterial({ color: 0x999999 });
 
 // Lizard
 
-export function createLizard(scene: Scene, initialPosition: Vector3Like): (secs: number) => void {
+export function createLizard(
+  scene: Scene,
+  initialPosition: Vector3Like,
+  visible?: Partial<Record<'joint' | 'bone' | 'muscle' | 'aligner', boolean>>
+): (secs: number) => void {
 
   //==========//
   //  Render  //
   //==========//
 
-  // Add joints to scene
-
   const jointGeometry = new BufferGeometry();
-  scene.add(new Points(jointGeometry, jointMaterial));
-
-  // Add bones to scene
+  if (visible === undefined ? true : visible.joint)   scene.add(new Points(        jointGeometry,   jointMaterial));
 
   const boneGeometry = new BufferGeometry();
-  scene.add(new LineSegments(boneGeometry, boneMaterial));
-
-  // Add muscles to scene
+  if (visible === undefined ? true : visible.bone)    scene.add(new LineSegments(   boneGeometry,    boneMaterial));
 
   const muscleGeometry = new BufferGeometry();
-  scene.add(new LineSegments(muscleGeometry, muscleMaterial));
-
-  // Add aligners to scene
+  if (visible === undefined ? true : visible.muscle)  scene.add(new LineSegments( muscleGeometry,  muscleMaterial));
 
   const alignerGeometry = new BufferGeometry();
-  scene.add(new LineSegments(alignerGeometry, alignerMaterial));
+  if (visible === undefined ? true : visible.aligner) scene.add(new LineSegments(alignerGeometry, alignerMaterial));
 
   //===========//
   //  Physics  //
@@ -238,10 +234,10 @@ export function createLizard(scene: Scene, initialPosition: Vector3Like): (secs:
 
     // Update geometry
 
-    updateVertexGeometry(jointGeometry, jointPositions);
-    updateLineGeometry(BONES, boneGeometry, jointPositions);
-    updateLineGeometry(MUSCLES, muscleGeometry, jointPositions);
-    updateLineGeometry(ALIGNERS, alignerGeometry, jointPositions);
+    if (visible === undefined ? true : visible.joint)   updateVertexGeometry(          jointGeometry, jointPositions);
+    if (visible === undefined ? true : visible.bone)    updateLineGeometry(BONES,       boneGeometry, jointPositions);
+    if (visible === undefined ? true : visible.muscle)  updateLineGeometry(MUSCLES,   muscleGeometry, jointPositions);
+    if (visible === undefined ? true : visible.aligner) updateLineGeometry(ALIGNERS, alignerGeometry, jointPositions);
   }
 
   return update;

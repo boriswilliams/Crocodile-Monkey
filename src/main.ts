@@ -44,7 +44,10 @@ scene.add(gridHelper);
 
 // Lizard
 
-const updateLizard = createLizard(scene, { x: 0, y: 0, z: 0.1 });
+const updateLizard = createLizard(
+  scene,
+  { x: 0, y: 0, z: 0.1 }
+);
 
 // Animate
 
