@@ -1,23 +1,5 @@
 import { Vector3 } from 'three';
 
-const ALPHA = 0.3;
-
-// TODO normalise for fram time
-export function applyElasticConstraint(
-  lead: Vector3,
-  draw: Vector3,
-  targetDist: number
-): void {
-
-  if (lead.distanceTo(draw) < 0.01) return;
-
-  const dir = new Vector3().subVectors(draw, lead).normalize();
-  
-  const target = new Vector3().copy(lead).addScaledVector(dir, targetDist);
-  
-  draw.lerp(target, ALPHA);
-}
-
 export function calcUnit(
   a: Vector3,
   b: Vector3

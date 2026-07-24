@@ -8,7 +8,7 @@ import {
   Vector3
 } from 'three';
 
-import { applyElasticConstraint, calcUnit, calcYNormal } from '../vectors/utils';
+import { calcUnit, calcYNormal } from '../vectors/utils';
 
 import { getControls } from './controls';
 import { BONES, JOINTS, type JointName } from './structure';
@@ -45,7 +45,7 @@ export function createLizard(scene: Scene): (secs: number) => void {
 
   // Joints
 
-  const jointVectors = Object.entries(JOINTS).reduce((acc, [key, [x, y, z]]) => {
+  const jointPositions = Object.entries(JOINTS).reduce((acc, [key, [x, y, z]]) => {
     acc[key as keyof typeof JOINTS] = new Vector3(x, y, z);
     return acc;
   }, {} as Record<JointName, Vector3>);
@@ -58,7 +58,7 @@ export function createLizard(scene: Scene): (secs: number) => void {
         const childDistances = children.reduce((acc, child) => {
           const parentKey = parent as JointName;
           const childKey = child as JointName;
-          acc[childKey] = jointVectors[parentKey].distanceTo(jointVectors[childKey]);
+          acc[childKey] = jointPositions[parentKey].distanceTo(jointPositions[childKey]);
           return acc;
         }, {} as Partial<Record<JointName, number>>);
 
@@ -76,39 +76,57 @@ export function createLizard(scene: Scene): (secs: number) => void {
 
   function update(secs: number) {
 
-    // Move lead joints
+    // Initialise force vectors
+
+    const jointForces = Object.entries(JOINTS).reduce((acc, [key]) => {
+      acc[key as keyof typeof JOINTS] = new Vector3(0, 0, 0);
+      return acc;
+    }, {} as Record<JointName, Vector3>);
+
+    // Add input forces
 
     if (controls.forwards) {
-      const direction = calcUnit(jointVectors.head, jointVectors.neck);
-      jointVectors.head.addScaledVector(direction, 1 * secs);
+      const direction = calcUnit(jointPositions.head, jointPositions.neck);
+      jointForces.head.addScaledVector(direction, 1 * secs);
     }
 
     if (controls.left) {
-      const direction = calcYNormal(jointVectors.head, jointVectors.neck);
-      jointVectors.head.addScaledVector(direction, -0.4 * secs);
+      const direction = calcYNormal(jointPositions.head, jointPositions.neck);
+      jointForces.head.addScaledVector(direction, -0.4 * secs);
     }
 
     if (controls.right) {
-      const direction = calcYNormal(jointVectors.head, jointVectors.neck);
-      jointVectors.head.addScaledVector(direction, 0.4 * secs);
+      const direction = calcYNormal(jointPositions.head, jointPositions.neck);
+      jointForces.head.addScaledVector(direction, 0.4 * secs);
     }
 
-    // Apply constraints
+    // Add distance constraint forces
 
     for (const lead in distConstraints) {
       for (const draw in distConstraints[lead as JointName]) {
-        applyElasticConstraint(
-          jointVectors[lead as JointName],
-          jointVectors[draw as JointName],
-          distConstraints[lead as JointName][draw as JointName]!
+        const currentVector = new Vector3().subVectors(
+          jointPositions[lead as JointName],
+          jointPositions[draw as JointName]
         );
+        const desiredVector = new Vector3()
+          .copy(currentVector)
+          .normalize()
+          .multiplyScalar(distConstraints[lead as JointName][draw as JointName]!);
+        const forceVector = new Vector3().subVectors(currentVector, desiredVector).multiplyScalar(0.5);
+        jointForces[draw as JointName].add(forceVector);
       }
+    }
+
+    // Apply force vectors to position vectors
+
+    for (const joint in JOINTS) {
+      jointPositions[joint as JointName].add(jointForces[joint as JointName]);
     }
 
     // Update geometry
 
-    updateJoints(jointGeometry, jointVectors);
-    updateBones(BONES, boneGeometry, jointVectors);
+    updateJoints(jointGeometry, jointPositions);
+    updateBones(BONES, boneGeometry, jointPositions);
   }
 
   return update;
