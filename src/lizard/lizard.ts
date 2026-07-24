@@ -1,6 +1,5 @@
 import {
   BufferGeometry,
-  Float32BufferAttribute,
   LineBasicMaterial,
   LineSegments,
   Points,
@@ -9,10 +8,40 @@ import {
   Vector3
 } from 'three';
 
+import { applyElasticConstraint, calcUnit, calcYNormal } from '../vectors/utils';
+
+import { getControls } from './controls';
 import { BONES, JOINTS, type JointName } from './structure';
-import { applyElasticConstraint, getYNormal } from './utils';
+import { updateGeometry } from './utils';
+
+// Materials
+
+const jointMaterial = new PointsMaterial({ color: 0xff0000, size: 0.05 });
+const boneMaterial = new LineBasicMaterial({ color: 0x00ff00 });
+
+// Lizard
 
 export function createLizard(scene: Scene): (secs: number) => void {
+
+  //==========//
+  //  Static  //
+  //==========//
+
+  // Add joints to scene
+
+  const jointGeometry = new BufferGeometry();
+  const jointPoints = new Points(jointGeometry, jointMaterial);
+  scene.add(jointPoints);
+
+  // Add bones to scene
+
+  const boneGeometry = new BufferGeometry();
+  const boneLines = new LineSegments(boneGeometry, boneMaterial);
+  scene.add(boneLines);
+
+  //===========//
+  //  Dynamic  //
+  //===========//
 
   // Joints
 
@@ -37,56 +66,30 @@ export function createLizard(scene: Scene): (secs: number) => void {
       })
   ) as Record<JointName, Partial<Record<JointName, number>>>;
 
-  // Add joints to scene
+  // Controls
 
-  const jointGeometry = new BufferGeometry();
-  const jointMaterial = new PointsMaterial({ color: 0xff0000, size: 0.05 });
-  const jointPoints = new Points(jointGeometry, jointMaterial);
-  scene.add(jointPoints);
+  const controls = getControls();
 
-  // Add bones to scene
-
-  const boneGeometry = new BufferGeometry();
-  const boneMaterial = new LineBasicMaterial({ color: 0x00ff00 });
-  const boneLines = new LineSegments(boneGeometry, boneMaterial);
-  scene.add(boneLines);
-
-  // Movement
-
-  let forwards = false;
-  let left     = false;
-  let right    = false;
-
-  window.addEventListener('keydown', ev => {
-    if (ev.key === 'w') forwards = true;
-    if (ev.key === 'a') left = true;
-    if (ev.key === 'd') right = true;
-  });
-
-  window.addEventListener('keyup', ev => {
-    if (ev.key === 'w') forwards = false;
-    if (ev.key === 'a') left = false;
-    if (ev.key === 'd') right = false;
-  });
-
-  // Render points
+  //==========//
+  //  Update  //
+  //==========//
 
   function update(secs: number) {
 
     // Move lead joints
 
-    if (forwards) {
-      const direction = new Vector3().subVectors(jointVectors.head, jointVectors.neck).normalize();
+    if (controls.forwards) {
+      const direction = calcUnit(jointVectors.head, jointVectors.neck);
       jointVectors.head.addScaledVector(direction, 1 * secs);
     }
 
-    if (left) {
-      const direction = getYNormal(jointVectors.head, jointVectors.neck);
+    if (controls.left) {
+      const direction = calcYNormal(jointVectors.head, jointVectors.neck);
       jointVectors.head.addScaledVector(direction, -0.4 * secs);
     }
 
-    if (right) {
-      const direction = getYNormal(jointVectors.head, jointVectors.neck);
+    if (controls.right) {
+      const direction = calcYNormal(jointVectors.head, jointVectors.neck);
       jointVectors.head.addScaledVector(direction, 0.4 * secs);
     }
 
@@ -109,8 +112,7 @@ export function createLizard(scene: Scene): (secs: number) => void {
       return [joint.x, joint.y, joint.z];
     });
 
-    jointGeometry.setAttribute('position', new Float32BufferAttribute(jointPositions, 3));
-    jointGeometry.attributes.position.needsUpdate = true;
+    updateGeometry(jointGeometry, jointPositions, 3);
 
     // Build bone positions to render
 
@@ -127,8 +129,7 @@ export function createLizard(scene: Scene): (secs: number) => void {
       });
     });
 
-    boneGeometry.setAttribute('position', new Float32BufferAttribute(bonePositions, 3));
-    boneGeometry.attributes.position.needsUpdate = true;
+    updateGeometry(boneGeometry, bonePositions, 3);
   }
 
   return update;
