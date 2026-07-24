@@ -12,14 +12,15 @@ import {
 import { calcUnit, calcYNormal } from '../vectors/utils';
 
 import { getControls } from './controls';
-import { BONES, JOINTS, MASSES, type JointName } from './structure';
-import { updateBones, updateJoints } from './utils';
+import { BONES, JOINTS, MASSES, MUSCLES, type JointName } from './structure';
+import { applyLengthConstraint, calculateLengths, updateLineGeometry, updateVertexGeometry } from './utils';
 
 const DRAG = 2;
 const G = 1/10;
 
-const BONE_STIFFNESS = 50;
 const SKIN_THICKNESS = 0.01;
+const BONE_STIFFNESS = 100;
+const MUSCLE_STIFFNESS = 10;
 
 const BODY_DAMPING = 1/1_000;
 const APPLY_BODY_DAMPING = false;
@@ -28,13 +29,14 @@ const APPLY_BODY_DAMPING = false;
 
 const jointMaterial = new PointsMaterial({ color: 0xff0000, size: 0.05 });
 const boneMaterial = new LineBasicMaterial({ color: 0x00ff00 });
+const muscleMaterial = new LineBasicMaterial({ color: 0x0000ff });
 
 // Lizard
 
 export function createLizard(scene: Scene, initialPosition: Vector3Like): (secs: number) => void {
 
   //==========//
-  //  Static  //
+  //  Render  //
   //==========//
 
   // Add joints to scene
@@ -49,8 +51,14 @@ export function createLizard(scene: Scene, initialPosition: Vector3Like): (secs:
   const boneLines = new LineSegments(boneGeometry, boneMaterial);
   scene.add(boneLines);
 
+  // Add muscles to scene
+
+  const muscleGeometry = new BufferGeometry();
+  const muscleLines = new LineSegments(muscleGeometry, muscleMaterial);
+  scene.add(muscleLines);
+
   //===========//
-  //  Dynamic  //
+  //  Physics  //
   //===========//
 
   // Joint positions
@@ -69,19 +77,8 @@ export function createLizard(scene: Scene, initialPosition: Vector3Like): (secs:
 
   // Constraints
 
-  const distConstraints = Object.fromEntries(
-    Object.entries(BONES)
-      .map(([parent, children]) => {
-        const childDistances = children.reduce((acc, child) => {
-          const parentKey = parent as JointName;
-          const childKey = child as JointName;
-          acc[childKey] = jointPositions[parentKey].distanceTo(jointPositions[childKey]);
-          return acc;
-        }, {} as Partial<Record<JointName, number>>);
-
-        return [parent, childDistances];
-      })
-  ) as Record<JointName, Partial<Record<JointName, number>>>;
+  const boneLengths = calculateLengths(BONES, jointPositions);
+  const muscleLengths = calculateLengths(MUSCLES, jointPositions);
 
   // Controls
 
@@ -107,41 +104,24 @@ export function createLizard(scene: Scene, initialPosition: Vector3Like): (secs:
     // Add input forces
 
     if (controls.forwards) {
-      const direction = calcUnit(jointPositions.head, jointPositions.neck);
+      const direction = calcUnit(jointPositions.head, jointPositions.cervical);
       jointForces.head.addScaledVector(direction, 1);
     }
 
     if (controls.left) {
-      const direction = calcYNormal(jointPositions.head, jointPositions.neck);
+      const direction = calcYNormal(jointPositions.head, jointPositions.cervical);
       jointForces.head.addScaledVector(direction, -0.4);
     }
 
     if (controls.right) {
-      const direction = calcYNormal(jointPositions.head, jointPositions.neck);
+      const direction = calcYNormal(jointPositions.head, jointPositions.cervical);
       jointForces.head.addScaledVector(direction, 0.4);
     }
 
     // Add distance constraint forces
 
-    for (const lead in distConstraints) {
-      for (const draw in distConstraints[lead as JointName]) {
-        
-        const currentVector = new Vector3().subVectors(
-          jointPositions[lead as JointName],
-          jointPositions[draw as JointName]
-        );
-        
-        const desiredVector = new Vector3()
-          .copy(currentVector)
-          .normalize()
-          .multiplyScalar(distConstraints[lead as JointName][draw as JointName]!);
-        
-        const forceVector = new Vector3().subVectors(currentVector, desiredVector).multiplyScalar(BONE_STIFFNESS);
-
-        jointForces[draw as JointName].add(forceVector);
-        jointForces[lead as JointName].sub(forceVector);
-      }
-    }
+    applyLengthConstraint(boneLengths, jointPositions, BONE_STIFFNESS, jointForces);
+    applyLengthConstraint(muscleLengths, jointPositions, MUSCLE_STIFFNESS, jointForces);
 
     // Add gravity forces
 
@@ -216,8 +196,9 @@ export function createLizard(scene: Scene, initialPosition: Vector3Like): (secs:
 
     // Update geometry
 
-    updateJoints(jointGeometry, jointPositions);
-    updateBones(BONES, boneGeometry, jointPositions);
+    updateVertexGeometry(jointGeometry, jointPositions);
+    updateLineGeometry(BONES, boneGeometry, jointPositions);
+    updateLineGeometry(MUSCLES, muscleGeometry, jointPositions);
   }
 
   return update;
