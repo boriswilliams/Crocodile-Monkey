@@ -14,6 +14,11 @@ import { getControls } from './controls';
 import { BONES, JOINTS, type JointName } from './structure';
 import { updateBones, updateJoints } from './utils';
 
+const MASS = 2;
+const DRAG = 2;
+
+const BONE_STIFFNESS = 10;
+
 // Materials
 
 const jointMaterial = new PointsMaterial({ color: 0xff0000, size: 0.05 });
@@ -98,17 +103,17 @@ export function createLizard(scene: Scene): (secs: number) => void {
 
     if (controls.forwards) {
       const direction = calcUnit(jointPositions.head, jointPositions.neck);
-      jointForces.head.addScaledVector(direction, 1 * secs);
+      jointForces.head.addScaledVector(direction, 1);
     }
 
     if (controls.left) {
       const direction = calcYNormal(jointPositions.head, jointPositions.neck);
-      jointForces.head.addScaledVector(direction, -0.4 * secs);
+      jointForces.head.addScaledVector(direction, -0.4);
     }
 
     if (controls.right) {
       const direction = calcYNormal(jointPositions.head, jointPositions.neck);
-      jointForces.head.addScaledVector(direction, 0.4 * secs);
+      jointForces.head.addScaledVector(direction, 0.4);
     }
 
     // Add distance constraint forces
@@ -126,7 +131,7 @@ export function createLizard(scene: Scene): (secs: number) => void {
           .normalize()
           .multiplyScalar(distConstraints[lead as JointName][draw as JointName]!);
         
-        const forceVector = new Vector3().subVectors(currentVector, desiredVector).multiplyScalar(0.5);
+        const forceVector = new Vector3().subVectors(currentVector, desiredVector).multiplyScalar(BONE_STIFFNESS);
 
         jointForces[draw as JointName].add(forceVector);
       }
@@ -134,8 +139,17 @@ export function createLizard(scene: Scene): (secs: number) => void {
 
     // Add air resistance forces
 
-    for (const joint in JOINTS) {
-      jointForces[joint as JointName].sub(new Vector3().copy(jointVelocities[joint as JointName]).multiplyScalar(0.5));
+    for (const jointKey in JOINTS) {
+      const joint = jointKey as JointName;
+      const velocity = jointVelocities[joint];
+      
+      const speed = velocity.length();
+      
+      const dragForce = new Vector3()
+        .copy(velocity)
+        .multiplyScalar(speed * DRAG);
+        
+      jointForces[joint].sub(dragForce);
     }
 
     //=========//
@@ -145,13 +159,18 @@ export function createLizard(scene: Scene): (secs: number) => void {
     // Apply force vectors to velocity vectors
 
     for (const joint in JOINTS) {
-      jointVelocities[joint as JointName].add(jointForces[joint as JointName].multiplyScalar(0.5));
+      jointVelocities[joint as JointName].add(jointForces[joint as JointName].divideScalar(MASS));
     }
 
     // Apply velocity vectors to position vectors
 
     for (const joint in JOINTS) {
-      jointPositions[joint as JointName].add(jointVelocities[joint as JointName]);
+      jointPositions[joint as JointName]
+        .add(
+          new Vector3()
+            .copy(jointVelocities[joint as JointName])
+            .multiplyScalar(secs)
+        );
     }
 
     // Update geometry
