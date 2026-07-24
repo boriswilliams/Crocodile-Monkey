@@ -13,16 +13,16 @@ import { getControls } from './controls';
 import { ALIGNERS, BONES, JOINTS, MASSES, MUSCLES, type JointName } from './structure';
 import { applyLengthConstraint, calculateLengths, updateLineGeometry, updateVertexGeometry } from './utils';
 
-const DAMPING = 1/1;
+const DAMPING = 2/3;
 const DRAG = 1/50;
-const G = 1/10;
+const G = 1/8;
 const FRICTION = 1/1;
 
-const SKIN_THICKNESS = 0.01;
 const BONE_STIFFNESS = 100;
 const MUSCLE_STIFFNESS = 20;
 const ALIGNER_STIFFNESS = 3;
 
+const SKIN_THICKNESS = 0.01;
 const HEIGHT_PREFERENCE = 0.05;
 
 const RUN_SPEED = 0.2;
@@ -108,7 +108,7 @@ export function createLizard(
 
   // Controls
 
-  const controls = getControls();
+  const movement = getControls();
 
   let extremities: Record<'footL' | 'footR' | 'handL' | 'handR', 'reach' | 'push'> = {
     footL: 'reach',
@@ -179,10 +179,10 @@ export function createLizard(
 
     // Input
 
-    if (controls.forwards) {
+    if (movement.longitudinal === 1) {
 
       const REACH_BOT =  0.1;
-      const PUSH_TOP  = -0.0;
+      const PUSH_TOP  =  0.05;
 
       const leftFootFarRightHandClose = center.distanceTo(jointPositions.footL) - center.distanceTo(jointPositions.handR);
       const rightFootFarLeftHandClose = center.distanceTo(jointPositions.footR) - center.distanceTo(jointPositions.handL);
@@ -232,21 +232,36 @@ export function createLizard(
           if (extremity.indexOf('foot') === 0) {
           
             // Reach foot
-            applyMuscleForce(`knee${side}`, { x: 0, y: 0.5, z: 0 });
-            applyMuscleForce(`foot${side}`, direction.normalize().multiplyScalar(2));
+            applyMuscleForce(`knee${side}`, { x: 0, y: 0.6, z: 0 });
+            applyMuscleForce(`foot${side}`, direction.normalize().multiplyScalar(2.4));
           
           } else if (extremity.indexOf('hand') === 0) {
           
             // Reach hand
-            applyMuscleForce(`shoulder${side}`, { x: 0, y: 0.5, z: 0 });
-            applyMuscleForce(`elbow${side}`, direction.normalize().multiplyScalar(1.5));
-            applyMuscleForce(`elbow${side}`, { x: 0, y: -1, z: 0 });
-            applyMuscleForce(`hand${side}`, { x: 0, y: 0.5, z: 0 });
+            applyMuscleForce(`shoulder${side}`, { x: 0, y: 0.6, z: 0 });
+            applyMuscleForce(`elbow${side}`, direction.normalize().multiplyScalar(1.8));
+            applyMuscleForce(`elbow${side}`, { x: 0, y: -1.2, z: 0 });
+            applyMuscleForce(`hand${side}`, { x: 0, y: 0.6, z: 0 });
           
           } else {
             throw new Error('not a foot or a hand');
           }
         }
+      }
+    }
+
+    if (movement.vertical === -1) {
+      
+      for (const extremityName in extremities) {
+        const extremity = extremityName as 'handL' | 'handR' | 'footL' | 'footR';
+        applyMuscleForce(extremity, { x: 0, y: 0.5, z: 0 });
+      }
+
+    } else if (movement.vertical === 1) {
+
+      for (const extremityName in extremities) {
+        const extremity = extremityName as 'handL' | 'handR' | 'footL' | 'footR';
+        applyMuscleForce(extremity, { x: 0, y: -1, z: 0 });
       }
     }
 
