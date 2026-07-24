@@ -23,9 +23,6 @@ const BONE_STIFFNESS = 100;
 const MUSCLE_STIFFNESS = 10;
 const ALIGNER_STIFFNESS = 2;
 
-const BODY_DAMPING = 1/1_000;
-const APPLY_BODY_DAMPING = false;
-
 // Materials
 
 const jointMaterial = new PointsMaterial({ color: 0xee1111, size: 0.05 });
@@ -158,20 +155,6 @@ export function createLizard(scene: Scene, initialPosition: Vector3Like): (secs:
       const y = jointPositions[joint].y;
       if (y < SKIN_THICKNESS) {
         jointForces[joint].y += 1_000 * (SKIN_THICKNESS - y);
-      }
-    }
-
-    // Add body damping
-
-    if (APPLY_BODY_DAMPING) {
-
-      const totalMomentum = Object.entries(jointVelocities).reduce((acc, [key, value]) => {
-        return acc.add(new Vector3().copy(value).multiplyScalar(MASSES[key as JointName]));
-      }, new Vector3(0, 0, 0));
-
-      for (const jointKey in JOINTS) {
-        const joint = jointKey as JointName;
-        jointForces[joint].add(new Vector3().copy(totalMomentum).multiplyScalar(BODY_DAMPING));
       }
     }
 
