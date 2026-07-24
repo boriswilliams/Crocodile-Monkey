@@ -17,7 +17,7 @@ import { updateBones, updateJoints } from './utils';
 const MASS = 2;
 const DRAG = 2;
 
-const BONE_STIFFNESS = 10;
+const BONE_STIFFNESS = 50;
 
 // Materials
 
@@ -134,6 +134,7 @@ export function createLizard(scene: Scene): (secs: number) => void {
         const forceVector = new Vector3().subVectors(currentVector, desiredVector).multiplyScalar(BONE_STIFFNESS);
 
         jointForces[draw as JointName].add(forceVector);
+        jointForces[lead as JointName].sub(forceVector);
       }
     }
 
