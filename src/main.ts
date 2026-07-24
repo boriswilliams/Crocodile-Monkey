@@ -2,15 +2,22 @@ import {
   GridHelper,
   PerspectiveCamera,
   Scene,
-  Vector3,
   WebGLRenderer
 } from 'three';
+
+import Stats from 'stats.js';
 
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import './style.css';
 
 import { createLizard } from './lizard';
+
+// Stats
+
+const stats = new Stats();
+stats.showPanel( 0 );
+document.body.appendChild( stats.dom );
 
 // Renderer
 
@@ -41,20 +48,38 @@ const updateLizard = createLizard(scene, { x: 0, y: 0, z: 0.1 });
 
 // Animate
 
-let time = Date.now();
+const PHYSICS_TIMESTEP = 1 / 500; 
+const MAX_DELTA = 0.25;
+
+let lastTime: number;
+let accumulator = 0;
 
 function animate(): void {
   requestAnimationFrame(animate);
 
-  const newTime = Date.now();
+  stats.begin();
 
-  updateLizard((newTime - time) / 1000);
+  const currentTime = performance.now();
 
-  time = newTime;
+  let frameTime = (currentTime - lastTime) / 1000;
+  lastTime = currentTime;
+
+  if (frameTime > MAX_DELTA)
+    frameTime = MAX_DELTA;
+
+  accumulator += frameTime;
+
+  while (accumulator >= PHYSICS_TIMESTEP) {
+    updateLizard(PHYSICS_TIMESTEP);
+    accumulator -= PHYSICS_TIMESTEP;
+  }
 
   renderer.render(scene, camera);
+
+  stats.end();
 }
 
+lastTime = performance.now();
 animate();
 
 // Listen for resize
