@@ -15,6 +15,7 @@ import { BONES, JOINTS, MASSES, type JointName } from './structure';
 import { updateBones, updateJoints } from './utils';
 
 const DRAG = 2;
+const G = 1/1_000;
 
 const BONE_STIFFNESS = 50;
 
@@ -135,6 +136,13 @@ export function createLizard(scene: Scene): (secs: number) => void {
         jointForces[draw as JointName].add(forceVector);
         jointForces[lead as JointName].sub(forceVector);
       }
+    }
+
+    // Add gravity forces
+
+    for (const jointKey in JOINTS) {
+      const joint = jointKey as JointName;
+      jointForces[joint].add(new Vector3(0, -1, 0).multiplyScalar(MASSES[joint] * G));
     }
 
     // Add air resistance forces
