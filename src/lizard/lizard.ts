@@ -12,7 +12,7 @@ import { applyElasticConstraint, calcUnit, calcYNormal } from '../vectors/utils'
 
 import { getControls } from './controls';
 import { BONES, JOINTS, type JointName } from './structure';
-import { updateGeometry } from './utils';
+import { updateBones, updateJoints } from './utils';
 
 // Materials
 
@@ -105,31 +105,10 @@ export function createLizard(scene: Scene): (secs: number) => void {
       }
     }
 
-    // Build joint positions to render
+    // Update geometry
 
-    const jointPositions: number[] = Object.keys(jointVectors).flatMap(key => {
-      const joint = jointVectors[key as JointName];
-      return [joint.x, joint.y, joint.z];
-    });
-
-    updateGeometry(jointGeometry, jointPositions, 3);
-
-    // Build bone positions to render
-
-    const bonePositions: number[] = Object.entries(BONES).flatMap(([parent, children]) => {
-      const lead = jointVectors[parent as JointName];
-      
-      return children.flatMap((child) => {
-        const draw = jointVectors[child as JointName];
-        
-        return [
-          lead.x, lead.y, lead.z,
-          draw.x, draw.y, draw.z
-        ];
-      });
-    });
-
-    updateGeometry(boneGeometry, bonePositions, 3);
+    updateJoints(jointGeometry, jointVectors);
+    updateBones(BONES, boneGeometry, jointVectors);
   }
 
   return update;
