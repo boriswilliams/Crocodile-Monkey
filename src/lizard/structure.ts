@@ -1,7 +1,12 @@
 export const JOINTS = {
-  head:     [ 0,     0.2 ,   -1   ],
+  nose:     [ 0,     0.2,    -1.15],
 
-  cervical: [ 0,     0.2 ,   -0.7 ],
+  head:     [ 0,     0.25,   -0.92],
+  jawL:     [-0.19,  0.15,   -0.88],
+  jawR:     [ 0.19,  0.15,   -0.88],
+
+  clivus:   [ 0,     0.2,    -0.8 ],
+  cervical: [ 0,     0.2,    -0.7 ],
 
   shoulderL:[-0.24,  0.225,  -0.5 ],
   shoulderR:[ 0.24,  0.225,  -0.5 ],
@@ -28,27 +33,37 @@ export const JOINTS = {
 
   sacrum:   [ 0,     0.25,    0.4 ],
 
-  hipL:     [-0.12,  0.25,    0.6 ],
-  hipR:     [ 0.12,  0.25,    0.6 ],
+  hipL:     [-0.12,  0.25,    0.55],
+  hipR:     [ 0.12,  0.25,    0.55],
 
   coccyx:   [ 0,     0.25,    0.64],
 
-  kneeL:    [-0.42,  0.18,    0.3 ],
-  kneeR:    [ 0.42,  0.18,    0.3 ],
+  kneeL:    [-0.39,  0.18,    0.3 ],
+  kneeR:    [ 0.39,  0.18,    0.3 ],
 
-  footL:    [-0.28,  0,       0.5 ],
-  footR:    [ 0.28,  0,       0.5 ],
+  footL:    [-0.32,  0,       0.5 ],
+  footR:    [ 0.32,  0,       0.5 ],
 
   tail1:    [ 0,     0.25,    0.8 ],
-  tail2:    [ 0,     0.25,    1   ],
-  tail3:    [ 0,     0.25,    1.2 ],
-  tail4:    [ 0,     0.25,    1.4 ],
+  tail2:    [ 0,     0.25,    0.94],
+  tail3:    [ 0,     0.25,    1.06],
+  tail4:    [ 0,     0.25,    1.16],
+  tail5:    [ 0,     0.25,    1.24],
+  tail6:    [ 0,     0.25,    1.3 ],
+  tail7:    [ 0,     0.25,    1.34],
+  tail8:    [ 0,     0.25,    1.36],
 } satisfies Record<string, [number, number, number]>;
 
 export type JointName = keyof typeof JOINTS;
 
 export const MASSES = {
-  head:     2,
+  nose:     0.5,
+
+  head:     0.5,
+  jawL:     0.5,
+  jawR:     0.5,
+
+  clivus:   1,
   cervical: 1,
 
   shoulderL:1,
@@ -88,14 +103,23 @@ export const MASSES = {
   footR:    1,
 
   tail1:    1,
-  tail2:    1,
-  tail3:    1,
-  tail4:    1,
+  tail2:    0.9,
+  tail3:    0.8,
+  tail4:    0.7,
+  tail5:    0.6,
+  tail6:    0.5,
+  tail7:    0.4,
+  tail8:    0.3,
 } satisfies Record<JointName, number>;
 
 export const BONES = {
-  head:     ['cervical', ],
+  nose:     ['clivus', 'head', 'jawL', 'jawR', ],
 
+  head:     ['clivus', ],
+  jawL:     ['jawR', ],
+  jawR:     [],
+
+  clivus:   ['cervical', ],
   cervical: ['thoracic', 'ribL', 'ribR', 'shoulderL', 'shoulderR', ],
   
   thoracic: ['lumbar'  , 'ribL', 'ribR', 'shoulderL', 'shoulderR', ],
@@ -137,16 +161,25 @@ export const BONES = {
   tail1:    ['tail2'   , ],
   tail2:    ['tail3'   , ],
   tail3:    ['tail4'   , ],
-  tail4:    [],
+  tail4:    ['tail5'   , ],
+  tail5:    ['tail6'   , ],
+  tail6:    ['tail7'   , ],
+  tail7:    ['tail8'   , ],
+  tail8:    [],
 
 } satisfies Record<JointName, JointName[]>;
 
 export const MUSCLES = {
-  head:     ['thoracic', ],
+  nose:     ['cervical', ],
 
+  head:     ['cervical', 'jawL', 'jawR', 'shoulderL', 'shoulderR', ],
+  jawL:     ['cervical', 'clivus', 'ribL', ],
+  jawR:     ['cervical', 'clivus', 'ribR', ],
+
+  clivus:   ['thoracic', ],
   cervical: ['lumbar'  , 'elbowL'   , 'elbowR'   , ],
   
-  thoracic: ['sacrum'  , 'elbowL'   , 'elbowR'   , 'sternumT', 'sternumB'],
+  thoracic: ['sacrum'  , 'elbowL'   , 'elbowR'   , 'sternumT', 'sternumB', ],
 
   shoulderL:['handL'   , 'ribL', 'shoulderR', ],
   shoulderR:['handR'   , 'ribR', ],
@@ -182,19 +215,28 @@ export const MUSCLES = {
   footL:    [],
   footR:    [],
   
-  tail1:    ['tail3'   , ],
+  tail1:    ['tail3'   , 'hipL', 'hipR'],
   tail2:    ['tail4'   , ],
-  tail3:    [],
-  tail4:    [],
+  tail3:    ['tail5'   , ],
+  tail4:    ['tail6'   , ],
+  tail5:    ['tail7'   , ],
+  tail6:    ['tail8'   , ],
+  tail7:    [],
+  tail8:    [],
 
 } satisfies Record<JointName, JointName[]>;
 
 export const ALIGNERS = {
-  head:     ['elbowL', 'elbowR', ],
+  nose:     ['thoracic', ],
 
+  head:     [],
+  jawL:     [],
+  jawR:     [],
+
+  clivus:   ['elbowL', 'elbowR', ],
   cervical: ['handL' , 'handR' , ],
   
-  thoracic: ['handL' , 'handR' , 'footL', 'footR', ],
+  thoracic: ['handL' , 'handR' , ],
 
   shoulderL:[],
   shoulderR:[],
@@ -210,8 +252,8 @@ export const ALIGNERS = {
 
   sternumT: [],
 
-  costalL:  [],
-  costalR:  [],
+  costalL:  ['kneeL' , 'footL' , ],
+  costalR:  ['kneeR' , 'footR' , ],
 
   sternumB: [],
 
@@ -234,6 +276,10 @@ export const ALIGNERS = {
   tail2:    [],
   tail3:    [],
   tail4:    [],
+  tail5:    [],
+  tail6:    [],
+  tail7:    [],
+  tail8:    [],
 
 } satisfies Record<JointName, JointName[]>;
 
