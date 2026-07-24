@@ -20,8 +20,8 @@ const G = 1/10;
 
 const SKIN_THICKNESS = 0.01;
 const BONE_STIFFNESS = 100;
-const MUSCLE_STIFFNESS = 10;
-const ALIGNER_STIFFNESS = 2;
+const MUSCLE_STIFFNESS = 20;
+const ALIGNER_STIFFNESS = 3;
 
 // Materials
 
