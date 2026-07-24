@@ -15,7 +15,7 @@ import { applyLengthConstraint, calculateLengths, updateLineGeometry, updateVert
 
 const DRAG = 2;
 const G = 1/10;
-const FRICTION = 0.5;
+const FRICTION = 1;
 
 const SKIN_THICKNESS = 0.01;
 const BONE_STIFFNESS = 100;
@@ -212,12 +212,14 @@ export function createLizard(
 
             // Push foot
             applyMuscleForce(extremity, { x: 0, y: -1, z: 0 });
-            applyMuscleForce(extremity, direction.normalize().multiplyScalar(1));
+            if (jointPositions[extremity].y <= SKIN_THICKNESS)
+              applyMuscleForce(extremity, direction.normalize().multiplyScalar(1));
           
           } else if (extremity.indexOf('hand') === 0) {
           
             // Push hand
-            applyMuscleForce(extremity, direction.normalize().multiplyScalar(2));
+            if (jointPositions[extremity].y <= SKIN_THICKNESS)
+              applyMuscleForce(extremity, direction.normalize().multiplyScalar(2));
           
           } else {
             throw new Error('not a foot or a hand');
@@ -289,10 +291,10 @@ export function createLizard(
       const joint = jointKey as JointName;
       const y = jointPositions[joint].y;
 
-      if (y >= SKIN_THICKNESS) continue;
+      if (y > SKIN_THICKNESS) continue;
       
-      const normal = 1_000 * (SKIN_THICKNESS - y);
-      jointForces[joint].y += normal;
+      const normal = (SKIN_THICKNESS - y) / SKIN_THICKNESS;
+      jointForces[joint].y += normal ** 2;
 
       const xzVelocity = new Vector3().copy(jointVelocities[joint]);
       xzVelocity.y = 0;
