@@ -66,16 +66,16 @@ export const MASSES = {
   clivus:   1,
   cervical: 1,
 
-  shoulderL:1,
-  shoulderR:1,
+  shoulderL:0.75,
+  shoulderR:0.75,
 
-  thoracic: 1.5,
+  thoracic: 1.25,
 
   elbowL:   1,
   elbowR:   1,
 
-  handL:    1,
-  handR:    1,
+  handL:    2,
+  handR:    2,
 
   ribL:     0.5,
   ribR:     0.5,
@@ -99,8 +99,8 @@ export const MASSES = {
   kneeL:    1,
   kneeR:    1,
 
-  footL:    1,
-  footR:    1,
+  footL:    2,
+  footR:    2,
 
   tail1:    1,
   tail2:    0.9,

@@ -9,8 +9,6 @@ import {
   type Vector3Like
 } from 'three';
 
-import { calcUnit, calcYNormal } from '../vectors/utils';
-
 import { getControls } from './controls';
 import { ALIGNERS, BONES, JOINTS, MASSES, MUSCLES, type JointName } from './structure';
 import { applyLengthConstraint, calculateLengths, updateLineGeometry, updateVertexGeometry } from './utils';
@@ -23,6 +21,8 @@ const SKIN_THICKNESS = 0.01;
 const BONE_STIFFNESS = 100;
 const MUSCLE_STIFFNESS = 20;
 const ALIGNER_STIFFNESS = 3;
+
+const HEIGHT_PREFERENCE = 0.05;
 
 // Materials
 
@@ -104,22 +104,66 @@ export function createLizard(scene: Scene, initialPosition: Vector3Like): (secs:
       return acc;
     }, {} as Record<JointName, Vector3>);
 
+    // MUSCLES //
+
+    const forceApplied = new Vector3(0, 0, 0);
+
+    function applyForce(joint: JointName, vector: Vector3Like) {
+      jointForces[joint].add(vector);
+      forceApplied.add(vector);
+    }
+    
+    const allJoints = Object.keys(jointForces);
+
+    // Off ground
+
+    for (const jointName of allJoints) {
+      const joint = jointName as JointName;
+      if (joint.includes('foot') || joint.includes('hand')) continue
+      const y = jointPositions[joint].y;
+      if (y < HEIGHT_PREFERENCE) {
+        const normal = 10 * (HEIGHT_PREFERENCE - y);
+        applyForce(joint, { x: 0, y: normal, z: 0 });
+      }
+    }
+
     // Input
 
     if (controls.forwards) {
-      const direction = calcUnit(jointPositions.head, jointPositions.cervical);
-      jointForces.head.addScaledVector(direction, 1);
+
+      const sides = Math.floor(performance.now()/800) % 2 ? ['L', 'R'] as const : ['R', 'L'] as const;
+
+      // Reaching forwards
+
+      const direction = new Vector3().subVectors(jointPositions.thoracic, jointPositions.lumbar)
+      direction.y = 0
+      direction.normalize();
+
+      applyForce(`knee${sides[0]}`, { x: 0, y: 1, z: 0 });
+      applyForce(`foot${sides[0]}`, direction.normalize().multiplyScalar(1));
+
+      applyForce(`elbow${sides[1]}`, direction.normalize().multiplyScalar(1));
+      applyForce(`elbow${sides[1]}`, { x: 0, y: -1, z: 0 });
+      applyForce(`hand${sides[1]}`, { x: 0, y: 1, z: 0 });
+
+      // Pushing back
+
+      direction.negate();
+
+      applyForce(`foot${sides[1]}`, { x: 0, y: -1, z: 0 });
+      applyForce(`foot${sides[1]}`, direction.normalize().multiplyScalar(1));
+
+      applyForce(`hand${sides[0]}`, direction.normalize().multiplyScalar(1));
     }
 
-    if (controls.left) {
-      const direction = calcYNormal(jointPositions.head, jointPositions.cervical);
-      jointForces.head.addScaledVector(direction, -0.4);
-    }
+    // Negate forces
 
-    if (controls.right) {
-      const direction = calcYNormal(jointPositions.head, jointPositions.cervical);
-      jointForces.head.addScaledVector(direction, 0.4);
-    }
+    forceApplied.negate().divideScalar(allJoints.length);
+
+    for (const joint of allJoints)
+      jointForces[joint as JointName].add(forceApplied);
+
+    // NATURAL //
 
     // Length constraints
 
