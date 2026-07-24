@@ -107,6 +107,13 @@ export function createLizard(
 
   const controls = getControls();
 
+  let extremities: Record<'footL' | 'footR' | 'handL' | 'handR', 'reach' | 'push'> = {
+    footL: 'reach',
+    footR: 'push',
+    handL: 'push',
+    handR: 'reach'
+  };
+
   //==========//
   //  Update  //
   //==========//
@@ -123,6 +130,16 @@ export function createLizard(
         new Vector3(0, 0, 0)
       ).divideScalar(Object.values(MASSES).reduce((acc, mass) => acc += mass, 0));
 
+    // const momentum = Object
+    //   .entries(jointVelocities)
+    //   .reduce(
+    //     (acc, [key, [x, y, z]]) =>
+    //       acc.add(
+    //         new Vector3(x, y, z).multiplyScalar(MASSES[key as JointName])
+    //       ),
+    //     new Vector3(0, 0, 0)
+    //   );
+
     //=======//
     //  Add  //
     //=======//
@@ -138,12 +155,12 @@ export function createLizard(
 
     const forceApplied = new Vector3(0, 0, 0);
 
-    function applyForce(joint: JointName, vector: Vector3Like) {
+    function applyMuscleForce(joint: JointName, vector: Vector3Like) {
       jointForces[joint].add(vector);
       forceApplied.add(vector);
     }
     
-    const allJoints = Object.keys(jointForces);
+    const allJoints = Object.keys(jointForces) as JointName[];
 
     // Off ground
 
@@ -153,7 +170,7 @@ export function createLizard(
       const y = jointPositions[joint].y;
       if (y < HEIGHT_PREFERENCE) {
         const normal = 10 * (HEIGHT_PREFERENCE - y);
-        applyForce(joint, { x: 0, y: normal, z: 0 });
+        applyMuscleForce(joint, { x: 0, y: normal, z: 0 });
       }
     }
 
@@ -161,29 +178,72 @@ export function createLizard(
 
     if (controls.forwards) {
 
-      const sides = Math.floor(performance.now()/800) % 2 ? ['L', 'R'] as const : ['R', 'L'] as const;
+      const REACH_BOT =  0.1;
+      const PUSH_TOP  = -0.0;
 
-      // Reaching forwards
+      const leftFootFarRightHandClose = center.distanceTo(jointPositions.footL) - center.distanceTo(jointPositions.handR);
+      const rightFootFarLeftHandClose = center.distanceTo(jointPositions.footR) - center.distanceTo(jointPositions.handL);
 
-      const direction = new Vector3().subVectors(jointPositions.thoracic, jointPositions.lumbar)
-      direction.y = 0
-      direction.normalize();
+      if (leftFootFarRightHandClose > REACH_BOT) {
+        extremities.footL = 'reach';
+        extremities.handR = 'reach';
+      } else if (leftFootFarRightHandClose < PUSH_TOP) {
+        extremities.footL = 'push';
+        extremities.handR = 'push';
+      }
 
-      applyForce(`knee${sides[0]}`, { x: 0, y: 0.5, z: 0 });
-      applyForce(`foot${sides[0]}`, direction.normalize().multiplyScalar(1));
+      if (rightFootFarLeftHandClose > REACH_BOT && extremities.footL === 'push') {
+        extremities.footR = 'reach';
+        extremities.handL = 'reach';
+      } else if (rightFootFarLeftHandClose < PUSH_TOP) {
+        extremities.footR = 'push';
+        extremities.handL = 'push';
+      }
 
-      applyForce(`elbow${sides[1]}`, direction.normalize().multiplyScalar(1));
-      applyForce(`elbow${sides[1]}`, { x: 0, y: -1, z: 0 });
-      applyForce(`hand${sides[1]}`, { x: 0, y: 1, z: 0 });
+      const direction = new Vector3().subVectors(jointPositions.thoracic, jointPositions.lumbar);
+      direction.y = 0;
 
-      // Pushing back
+      for (const extremityName in extremities) {
+        const extremity = extremityName as 'handL' | 'handR' | 'footL' | 'footR';
+        const side = extremity.charAt(extremity.length-1) as 'L' | 'R';
+        if (extremities[extremity] === 'push') {
+          direction.negate();
+          if (extremity.indexOf('foot') === 0) {
 
-      direction.negate();
-
-      applyForce(`foot${sides[1]}`, { x: 0, y: -1, z: 0 });
-      applyForce(`foot${sides[1]}`, direction.normalize().multiplyScalar(1));
-
-      applyForce(`hand${sides[0]}`, direction.normalize().multiplyScalar(1));
+            // Push foot
+            applyMuscleForce(extremity, { x: 0, y: -1, z: 0 });
+            applyMuscleForce(extremity, direction.normalize().multiplyScalar(1));
+          
+          } else if (extremity.indexOf('hand') === 0) {
+          
+            // Push hand
+            applyMuscleForce(extremity, direction.normalize().multiplyScalar(2));
+          
+          } else {
+            throw new Error('not a foot or a hand');
+          }
+          direction.negate();
+        } else {
+          if (extremity.indexOf('foot') === 0) {
+          
+            // Reach foot
+            applyMuscleForce(`hip${side}`, { x: 0, y: 0.5, z: 0 });
+            applyMuscleForce(`knee${side}`, { x: 0, y: 0.5, z: 0 });
+            applyMuscleForce(`foot${side}`, direction.normalize().multiplyScalar(2));
+          
+          } else if (extremity.indexOf('hand') === 0) {
+          
+            // Reach hand
+            applyMuscleForce(`shoulder${side}`, { x: 0, y: 0.5, z: 0 });
+            applyMuscleForce(`elbow${side}`, direction.normalize().multiplyScalar(1.5));
+            applyMuscleForce(`elbow${side}`, { x: 0, y: -1, z: 0 });
+            applyMuscleForce(`hand${side}`, { x: 0, y: 0.5, z: 0 });
+          
+          } else {
+            throw new Error('not a foot or a hand');
+          }
+        }
+      }
     }
 
     // Negate forces

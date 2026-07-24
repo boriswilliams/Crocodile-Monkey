@@ -27,7 +27,7 @@ export const JOINTS = {
   costalL:  [-0.2,   0.15,    0.1 ],
   costalR:  [ 0.2,   0.15,    0.1 ],
 
-  sternumB: [ 0,     0.1,     0   ],
+  sternumB: [ 0,     0.09,    0   ],
 
   lumbar:   [ 0,     0.25,    0.2 ],
 
@@ -58,11 +58,11 @@ export const JOINTS = {
 export type JointName = keyof typeof JOINTS;
 
 export const MASSES = {
-  nose:     0.5,
+  nose:     0.3,
 
-  head:     0.5,
-  jawL:     0.5,
-  jawR:     0.5,
+  head:     0.1,
+  jawL:     0.7,
+  jawR:     0.7,
 
   clivus:   1,
   cervical: 1,
@@ -70,7 +70,7 @@ export const MASSES = {
   shoulderL:0.75,
   shoulderR:0.75,
 
-  thoracic: 1.25,
+  thoracic: 1,
 
   elbowL:   1,
   elbowR:   1,
@@ -81,19 +81,19 @@ export const MASSES = {
   ribL:     0.5,
   ribR:     0.5,
 
-  sternumT: 0.5,
+  sternumT: 1.1,
 
   costalL:  0.5,
   costalR:  0.5,
 
-  sternumB: 0.5,
+  sternumB: 1.1,
 
-  lumbar:   1,
+  lumbar:   0.7,
 
   sacrum:   0.5,
 
-  hipL:     1.5,
-  hipR:     1.5,
+  hipL:     1.1,
+  hipR:     1.1,
 
   coccyx:   0.25,
 
@@ -103,15 +103,15 @@ export const MASSES = {
   footL:    2,
   footR:    2,
 
-  tail0:    1,
-  tail1:    1,
-  tail2:    0.9,
-  tail3:    0.8,
-  tail4:    0.7,
-  tail5:    0.6,
-  tail6:    0.5,
-  tail7:    0.4,
-  tail8:    0.3,
+  tail0:    0.7,
+  tail1:    0.7,
+  tail2:    0.6,
+  tail3:    0.5,
+  tail4:    0.4,
+  tail5:    0.3,
+  tail6:    0.2,
+  tail7:    0.1,
+  tail8:    0.05,
 } satisfies Record<JointName, number>;
 
 export const BONES = {
@@ -135,13 +135,13 @@ export const BONES = {
   handL:    [],
   handR:    [],
 
-  ribL:     ['sternumT'],
-  ribR:     ['sternumT'],
+  ribL:     ['sternumT', 'costalL'],
+  ribR:     ['sternumT', 'costalR'],
 
   sternumT: ['sternumB'],
 
-  costalL:  ['sternumB', 'lumbar'],
-  costalR:  ['sternumB', 'lumbar'],
+  costalL:  ['sternumB', 'lumbar', 'sacrum'],
+  costalR:  ['sternumB', 'lumbar', 'sacrum'],
 
   sternumB: [],
 
@@ -193,13 +193,13 @@ export const MUSCLES = {
   handL:    [],
   handR:    [],
 
-  ribL:     ['costalL', 'handL'],
-  ribR:     ['costalR', 'handR'],
+  ribL:     ['handL'],
+  ribR:     ['handR'],
 
   sternumT: ['costalL', 'costalR', 'lumbar'],
 
-  costalL:  ['sacrum', 'coccyx', 'hipL', 'tail0', ],
-  costalR:  ['sacrum', 'coccyx', 'hipR', 'tail0', ],
+  costalL:  ['coccyx', 'hipL', 'tail0', ],
+  costalR:  ['coccyx', 'hipR', 'tail0', ],
 
   sternumB: ['lumbar', 'sacrum', 'coccyx', 'tail0', ],
 
