@@ -51,7 +51,7 @@ export const JOINTS = {
   tail5:    [ 0,     0.25,    1.24],
   tail6:    [ 0,     0.25,    1.3 ],
   tail7:    [ 0,     0.25,    1.34],
-  tail8:    [ 0,     0.25,    1.36],
+  tail8:    [ 0,     0.25,    1.37],
 } satisfies Record<string, [number, number, number]>;
 
 export type JointName = keyof typeof JOINTS;
@@ -230,8 +230,8 @@ export const ALIGNERS = {
   nose:     ['thoracic', ],
 
   head:     [],
-  jawL:     [],
-  jawR:     [],
+  jawL:     ['shoulderL', ],
+  jawR:     ['shoulderR', ],
 
   clivus:   ['elbowL', 'elbowR', ],
   cervical: ['handL' , 'handR' , ],
