@@ -30,13 +30,14 @@ const jointMaterial = new PointsMaterial({ color: 0xee1111, size: 0.05 });
 const boneMaterial = new LineBasicMaterial({ color: 0x00ee00 });
 const muscleMaterial = new LineBasicMaterial({ color: 0x2222ee });
 const alignerMaterial = new LineBasicMaterial({ color: 0x999999 });
+const centerMaterial = new PointsMaterial({ color: 0xeeee11, size: 0.15 });
 
 // Lizard
 
 export function createLizard(
   scene: Scene,
   initialPosition: Vector3Like,
-  visible?: Partial<Record<'joint' | 'bone' | 'muscle' | 'aligner', boolean>>
+  visible?: Partial<Record<'joint' | 'bone' | 'muscle' | 'aligner' | 'center', boolean>>
 ): (secs: number) => void {
 
   //==========//
@@ -69,6 +70,13 @@ export function createLizard(
     const alignerLines = new LineSegments(alignerGeometry, alignerMaterial);
     alignerLines.frustumCulled = false;
     scene.add(alignerLines);
+  }
+
+  const centerGeometry = new BufferGeometry();
+  if (visible === undefined ? true : visible.center) {
+    const centerPoints = new Points(centerGeometry, centerMaterial);
+    centerPoints.frustumCulled = false;
+    scene.add(centerPoints);
   }
 
   //===========//
@@ -104,6 +112,16 @@ export function createLizard(
   //==========//
 
   function update(secs: number) {
+
+    const center = Object
+      .entries(jointPositions)
+      .reduce(
+        (acc, [key, [x, y, z]]) =>
+          acc.add(
+            new Vector3(x, y, z).multiplyScalar(MASSES[key as JointName])
+          ),
+        new Vector3(0, 0, 0)
+      ).divideScalar(Object.values(MASSES).reduce((acc, mass) => acc += mass, 0));
 
     //=======//
     //  Add  //
@@ -254,6 +272,7 @@ export function createLizard(
     if (visible === undefined ? true : visible.bone)    updateLineGeometry(BONES,       boneGeometry, jointPositions);
     if (visible === undefined ? true : visible.muscle)  updateLineGeometry(MUSCLES,   muscleGeometry, jointPositions);
     if (visible === undefined ? true : visible.aligner) updateLineGeometry(ALIGNERS, alignerGeometry, jointPositions);
+    if (visible === undefined ? true : visible.center)  updateVertexGeometry(         centerGeometry, { center: center });
   }
 
   return update;

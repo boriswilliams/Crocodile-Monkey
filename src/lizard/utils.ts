@@ -71,13 +71,11 @@ export function updateVertexGeometry<K extends string>(
   vertexVectors: Record<K, Vector3>
 ): void {
   
-  const vertexPositions: number[] = Object.keys(vertexVectors).flatMap(key => {
-
-    const vertex = vertexVectors[key as K];
-    return [vertex.x, vertex.y, vertex.z];
-  });
-
-  updateGeometry(vertexGeometry, vertexPositions, 3);
+  updateGeometry(
+    vertexGeometry,
+    Object.values<Vector3>(vertexVectors).flatMap(vertex => [vertex.x, vertex.y, vertex.z]),
+    3
+  );
 }
 
 export function updateLineGeometry<K extends string>(
