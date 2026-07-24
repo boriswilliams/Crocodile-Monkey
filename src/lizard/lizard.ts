@@ -13,9 +13,10 @@ import { getControls } from './controls';
 import { ALIGNERS, BONES, JOINTS, MASSES, MUSCLES, type JointName } from './structure';
 import { applyLengthConstraint, calculateLengths, updateLineGeometry, updateVertexGeometry } from './utils';
 
-const DRAG = 2;
+const DAMPING = 1/1;
+const DRAG = 1/50;
 const G = 1/10;
-const FRICTION = 1;
+const FRICTION = 1/1;
 
 const SKIN_THICKNESS = 0.01;
 const BONE_STIFFNESS = 100;
@@ -23,6 +24,8 @@ const MUSCLE_STIFFNESS = 20;
 const ALIGNER_STIFFNESS = 3;
 
 const HEIGHT_PREFERENCE = 0.05;
+
+const RUN_SPEED = 0.2;
 
 // Materials
 
@@ -130,15 +133,15 @@ export function createLizard(
         new Vector3(0, 0, 0)
       ).divideScalar(Object.values(MASSES).reduce((acc, mass) => acc += mass, 0));
 
-    // const momentum = Object
-    //   .entries(jointVelocities)
-    //   .reduce(
-    //     (acc, [key, [x, y, z]]) =>
-    //       acc.add(
-    //         new Vector3(x, y, z).multiplyScalar(MASSES[key as JointName])
-    //       ),
-    //     new Vector3(0, 0, 0)
-    //   );
+    const avgVelocity = Object
+      .entries(jointVelocities)
+      .reduce(
+        (acc, [key, [x, y, z]]) =>
+          acc.add(
+            new Vector3(x, y, z).multiplyScalar(MASSES[key as JointName])
+          ),
+        new Vector3(0, 0, 0)
+      ).divideScalar(Object.values(MASSES).reduce((acc, mass) => acc += mass, 0));
 
     //=======//
     //  Add  //
@@ -192,7 +195,7 @@ export function createLizard(
         extremities.handR = 'push';
       }
 
-      if (rightFootFarLeftHandClose > REACH_BOT && extremities.footL === 'push') {
+      if (rightFootFarLeftHandClose > REACH_BOT && (extremities.footL === 'push' || avgVelocity.length() > RUN_SPEED)) {
         extremities.footR = 'reach';
         extremities.handL = 'reach';
       } else if (rightFootFarLeftHandClose < PUSH_TOP) {
@@ -229,7 +232,6 @@ export function createLizard(
           if (extremity.indexOf('foot') === 0) {
           
             // Reach foot
-            applyMuscleForce(`hip${side}`, { x: 0, y: 0.5, z: 0 });
             applyMuscleForce(`knee${side}`, { x: 0, y: 0.5, z: 0 });
             applyMuscleForce(`foot${side}`, direction.normalize().multiplyScalar(2));
           
@@ -270,14 +272,26 @@ export function createLizard(
       jointForces[joint].add(new Vector3(0, -1, 0).multiplyScalar(MASSES[joint] * G));
     }
 
+    // Body damping
+
+    for (const jointKey in JOINTS) {
+      const joint = jointKey as JointName;
+
+      jointForces[joint].sub(
+        new Vector3().subVectors(
+          jointVelocities[joint],
+          avgVelocity
+        ).multiplyScalar(DAMPING)
+      );
+    }
+
     // Air resistance
 
     for (const jointKey in JOINTS) {
       const joint = jointKey as JointName;
+
       const velocity = jointVelocities[joint];
-      
       const speed = velocity.length();
-      
       const dragForce = new Vector3()
         .copy(velocity)
         .multiplyScalar(speed * DRAG);
@@ -334,7 +348,7 @@ export function createLizard(
     if (visible === undefined ? true : visible.bone)    updateLineGeometry(BONES,       boneGeometry, jointPositions);
     if (visible === undefined ? true : visible.muscle)  updateLineGeometry(MUSCLES,   muscleGeometry, jointPositions);
     if (visible === undefined ? true : visible.aligner) updateLineGeometry(ALIGNERS, alignerGeometry, jointPositions);
-    if (visible === undefined ? true : visible.center)  updateVertexGeometry(         centerGeometry, { center: center });
+    if (visible === undefined ? true : visible.center)  updateVertexGeometry(         centerGeometry, { center });
   }
 
   return update;
