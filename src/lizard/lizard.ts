@@ -44,16 +44,32 @@ export function createLizard(
   //==========//
 
   const jointGeometry = new BufferGeometry();
-  if (visible === undefined ? true : visible.joint)   scene.add(new Points(        jointGeometry,   jointMaterial));
+  if (visible === undefined ? true : visible.joint) {
+    const jointPoints = new Points(jointGeometry, jointMaterial);
+    jointPoints.frustumCulled = false;
+    scene.add(jointPoints);
+  }
 
   const boneGeometry = new BufferGeometry();
-  if (visible === undefined ? true : visible.bone)    scene.add(new LineSegments(   boneGeometry,    boneMaterial));
+  if (visible === undefined ? true : visible.bone) {
+    const boneLines = new LineSegments(boneGeometry, boneMaterial);
+    boneLines.frustumCulled = false;
+    scene.add(boneLines);
+  }
 
   const muscleGeometry = new BufferGeometry();
-  if (visible === undefined ? true : visible.muscle)  scene.add(new LineSegments( muscleGeometry,  muscleMaterial));
+  if (visible === undefined ? true : visible.muscle) {
+    const muscleLines = new LineSegments(muscleGeometry, muscleMaterial);
+    muscleLines.frustumCulled = false;
+    scene.add(muscleLines);
+  }
 
   const alignerGeometry = new BufferGeometry();
-  if (visible === undefined ? true : visible.aligner) scene.add(new LineSegments(alignerGeometry, alignerMaterial));
+  if (visible === undefined ? true : visible.aligner) {
+    const alignerLines = new LineSegments(alignerGeometry, alignerMaterial);
+    alignerLines.frustumCulled = false;
+    scene.add(alignerLines);
+  }
 
   //===========//
   //  Physics  //
