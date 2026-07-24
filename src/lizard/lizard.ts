@@ -43,10 +43,17 @@ export function createLizard(scene: Scene): (secs: number) => void {
   //  Dynamic  //
   //===========//
 
-  // Joints
+  // Joint positions
 
   const jointPositions = Object.entries(JOINTS).reduce((acc, [key, [x, y, z]]) => {
     acc[key as keyof typeof JOINTS] = new Vector3(x, y, z);
+    return acc;
+  }, {} as Record<JointName, Vector3>);
+
+  // Joint velocities
+
+  const jointVelocities = Object.entries(JOINTS).reduce((acc, [key]) => {
+    acc[key as keyof typeof JOINTS] = new Vector3(0, 0, 0);
     return acc;
   }, {} as Record<JointName, Vector3>);
 
@@ -76,6 +83,10 @@ export function createLizard(scene: Scene): (secs: number) => void {
 
   function update(secs: number) {
 
+    //=======//
+    //  Add  //
+    //=======//
+
     // Initialise force vectors
 
     const jointForces = Object.entries(JOINTS).reduce((acc, [key]) => {
@@ -104,23 +115,43 @@ export function createLizard(scene: Scene): (secs: number) => void {
 
     for (const lead in distConstraints) {
       for (const draw in distConstraints[lead as JointName]) {
+        
         const currentVector = new Vector3().subVectors(
           jointPositions[lead as JointName],
           jointPositions[draw as JointName]
         );
+        
         const desiredVector = new Vector3()
           .copy(currentVector)
           .normalize()
           .multiplyScalar(distConstraints[lead as JointName][draw as JointName]!);
+        
         const forceVector = new Vector3().subVectors(currentVector, desiredVector).multiplyScalar(0.5);
+
         jointForces[draw as JointName].add(forceVector);
       }
     }
 
-    // Apply force vectors to position vectors
+    // Add air resistance forces
 
     for (const joint in JOINTS) {
-      jointPositions[joint as JointName].add(jointForces[joint as JointName]);
+      jointForces[joint as JointName].sub(new Vector3().copy(jointVelocities[joint as JointName]).multiplyScalar(0.5));
+    }
+
+    //=========//
+    //  Apply  //
+    //=========//
+
+    // Apply force vectors to velocity vectors
+
+    for (const joint in JOINTS) {
+      jointVelocities[joint as JointName].add(jointForces[joint as JointName].multiplyScalar(0.5));
+    }
+
+    // Apply velocity vectors to position vectors
+
+    for (const joint in JOINTS) {
+      jointPositions[joint as JointName].add(jointVelocities[joint as JointName]);
     }
 
     // Update geometry
