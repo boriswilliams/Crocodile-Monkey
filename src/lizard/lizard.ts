@@ -160,7 +160,9 @@ export function createLizard(scene: Scene): (secs: number) => void {
 
     for (const joint in JOINTS) {
       jointVelocities[joint as JointName].add(
-        jointForces[joint as JointName].divideScalar(MASSES[joint as JointName])
+        jointForces[joint as JointName]
+          .divideScalar(MASSES[joint as JointName])
+          .multiplyScalar(secs)
       );
     }
 
