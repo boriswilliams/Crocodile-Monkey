@@ -151,7 +151,7 @@ export function createLizard(
       direction.y = 0
       direction.normalize();
 
-      applyForce(`knee${sides[0]}`, { x: 0, y: 1, z: 0 });
+      applyForce(`knee${sides[0]}`, { x: 0, y: 0.5, z: 0 });
       applyForce(`foot${sides[0]}`, direction.normalize().multiplyScalar(1));
 
       applyForce(`elbow${sides[1]}`, direction.normalize().multiplyScalar(1));
