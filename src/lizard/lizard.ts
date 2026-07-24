@@ -17,6 +17,7 @@ import { applyLengthConstraint, calculateLengths, updateLineGeometry, updateVert
 
 const DRAG = 2;
 const G = 1/10;
+const FRICTION = 0.5;
 
 const SKIN_THICKNESS = 0.01;
 const BONE_STIFFNESS = 100;
@@ -96,14 +97,14 @@ export function createLizard(scene: Scene, initialPosition: Vector3Like): (secs:
     //  Add  //
     //=======//
 
-    // Initialise force vectors
+    // Initialise
 
     const jointForces = Object.entries(JOINTS).reduce((acc, [key]) => {
       acc[key as keyof typeof JOINTS] = new Vector3(0, 0, 0);
       return acc;
     }, {} as Record<JointName, Vector3>);
 
-    // Add input forces
+    // Input
 
     if (controls.forwards) {
       const direction = calcUnit(jointPositions.head, jointPositions.cervical);
@@ -120,20 +121,20 @@ export function createLizard(scene: Scene, initialPosition: Vector3Like): (secs:
       jointForces.head.addScaledVector(direction, 0.4);
     }
 
-    // Add distance constraint forces
+    // Length constraints
 
     applyLengthConstraint(boneLengths, jointPositions, BONE_STIFFNESS, jointForces);
     applyLengthConstraint(muscleLengths, jointPositions, MUSCLE_STIFFNESS, jointForces);
     applyLengthConstraint(alignerLengths, jointPositions, ALIGNER_STIFFNESS, jointForces);
 
-    // Add gravity forces
+    // Gravity
 
     for (const jointKey in JOINTS) {
       const joint = jointKey as JointName;
       jointForces[joint].add(new Vector3(0, -1, 0).multiplyScalar(MASSES[joint] * G));
     }
 
-    // Add air resistance forces
+    // Air resistance
 
     for (const jointKey in JOINTS) {
       const joint = jointKey as JointName;
@@ -148,21 +149,29 @@ export function createLizard(scene: Scene, initialPosition: Vector3Like): (secs:
       jointForces[joint].sub(dragForce);
     }
 
-    // Add ground normal forces
+    // Ground normal and friction
 
     for (const jointKey in JOINTS) {
       const joint = jointKey as JointName;
       const y = jointPositions[joint].y;
-      if (y < SKIN_THICKNESS) {
-        jointForces[joint].y += 1_000 * (SKIN_THICKNESS - y);
-      }
+
+      if (y >= SKIN_THICKNESS) continue;
+      
+      const normal = 1_000 * (SKIN_THICKNESS - y);
+      jointForces[joint].y += normal;
+
+      const xzVelocity = new Vector3().copy(jointVelocities[joint]);
+      xzVelocity.y = 0;
+      const friction = xzVelocity.normalize().negate().multiplyScalar(FRICTION * normal);
+
+      jointForces[joint].add(friction);
     }
 
     //=========//
     //  Apply  //
     //=========//
 
-    // Apply force vectors to velocity vectors
+    // Force vectors to velocity vectors
 
     for (const joint in JOINTS) {
       jointVelocities[joint as JointName].add(
@@ -172,7 +181,7 @@ export function createLizard(scene: Scene, initialPosition: Vector3Like): (secs:
       );
     }
 
-    // Apply velocity vectors to position vectors
+    // Velocity vectors to position vectors
 
     for (const joint in JOINTS) {
       jointPositions[joint as JointName]
