@@ -12,7 +12,7 @@ import {
 import { calcUnit, calcYNormal } from '../vectors/utils';
 
 import { getControls } from './controls';
-import { BONES, JOINTS, MASSES, MUSCLES, type JointName } from './structure';
+import { ALIGNERS, BONES, JOINTS, MASSES, MUSCLES, type JointName } from './structure';
 import { applyLengthConstraint, calculateLengths, updateLineGeometry, updateVertexGeometry } from './utils';
 
 const DRAG = 2;
@@ -21,15 +21,17 @@ const G = 1/10;
 const SKIN_THICKNESS = 0.01;
 const BONE_STIFFNESS = 100;
 const MUSCLE_STIFFNESS = 10;
+const ALIGNER_STIFFNESS = 2;
 
 const BODY_DAMPING = 1/1_000;
 const APPLY_BODY_DAMPING = false;
 
 // Materials
 
-const jointMaterial = new PointsMaterial({ color: 0xff0000, size: 0.05 });
-const boneMaterial = new LineBasicMaterial({ color: 0x00ff00 });
-const muscleMaterial = new LineBasicMaterial({ color: 0x0000ff });
+const jointMaterial = new PointsMaterial({ color: 0xee1111, size: 0.05 });
+const boneMaterial = new LineBasicMaterial({ color: 0x00ee00 });
+const muscleMaterial = new LineBasicMaterial({ color: 0x2222ee });
+const alignerMaterial = new LineBasicMaterial({ color: 0x999999 });
 
 // Lizard
 
@@ -42,20 +44,22 @@ export function createLizard(scene: Scene, initialPosition: Vector3Like): (secs:
   // Add joints to scene
 
   const jointGeometry = new BufferGeometry();
-  const jointPoints = new Points(jointGeometry, jointMaterial);
-  scene.add(jointPoints);
+  scene.add(new Points(jointGeometry, jointMaterial));
 
   // Add bones to scene
 
   const boneGeometry = new BufferGeometry();
-  const boneLines = new LineSegments(boneGeometry, boneMaterial);
-  scene.add(boneLines);
+  scene.add(new LineSegments(boneGeometry, boneMaterial));
 
   // Add muscles to scene
 
   const muscleGeometry = new BufferGeometry();
-  const muscleLines = new LineSegments(muscleGeometry, muscleMaterial);
-  scene.add(muscleLines);
+  scene.add(new LineSegments(muscleGeometry, muscleMaterial));
+
+  // Add aligners to scene
+
+  const alignerGeometry = new BufferGeometry();
+  scene.add(new LineSegments(alignerGeometry, alignerMaterial));
 
   //===========//
   //  Physics  //
@@ -79,6 +83,7 @@ export function createLizard(scene: Scene, initialPosition: Vector3Like): (secs:
 
   const boneLengths = calculateLengths(BONES, jointPositions);
   const muscleLengths = calculateLengths(MUSCLES, jointPositions);
+  const alignerLengths = calculateLengths(ALIGNERS, jointPositions);
 
   // Controls
 
@@ -122,6 +127,7 @@ export function createLizard(scene: Scene, initialPosition: Vector3Like): (secs:
 
     applyLengthConstraint(boneLengths, jointPositions, BONE_STIFFNESS, jointForces);
     applyLengthConstraint(muscleLengths, jointPositions, MUSCLE_STIFFNESS, jointForces);
+    applyLengthConstraint(alignerLengths, jointPositions, ALIGNER_STIFFNESS, jointForces);
 
     // Add gravity forces
 
@@ -199,6 +205,7 @@ export function createLizard(scene: Scene, initialPosition: Vector3Like): (secs:
     updateVertexGeometry(jointGeometry, jointPositions);
     updateLineGeometry(BONES, boneGeometry, jointPositions);
     updateLineGeometry(MUSCLES, muscleGeometry, jointPositions);
+    updateLineGeometry(ALIGNERS, alignerGeometry, jointPositions);
   }
 
   return update;

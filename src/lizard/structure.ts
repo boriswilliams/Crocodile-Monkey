@@ -148,3 +148,42 @@ export const MUSCLES = {
   tail4:    [],
 
 } satisfies Record<JointName, JointName[]>;
+
+export const ALIGNERS = {
+  head:     ['elbowL', 'elbowR', ],
+
+  cervical: ['handL' , 'handR' , ],
+  
+  thoracic: ['handL' , 'handR' , 'footL', 'footR', ],
+
+  shoulderL:[],
+  shoulderR:[],
+  
+  elbowL:   ['elbowR', ],
+  elbowR:   [],
+  
+  handL:    ['handR' , ],
+  handR:    [],
+
+  lumbar:   ['elbowL', 'elbowR', 'kneeL', 'kneeR', ],
+
+  sacrum:   ['footL' , 'footR' , 'handL', 'handR', ],
+  
+  hipL:     [],
+  hipR:     [],
+  
+  coccyx:   ['footL' , 'footR' , ],
+  
+  kneeL:    ['kneeR' , ],
+  kneeR:    [],
+  
+  footL:    ['footR' , ],
+  footR:    [],
+  
+  tail1:    ['kneeL' , 'kneeR' , ],
+  tail2:    [],
+  tail3:    [],
+  tail4:    [],
+
+} satisfies Record<JointName, JointName[]>;
+
