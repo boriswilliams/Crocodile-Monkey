@@ -2,6 +2,7 @@ import {
   GridHelper,
   PerspectiveCamera,
   Scene,
+  Vector3,
   WebGLRenderer
 } from 'three';
 
@@ -36,7 +37,7 @@ scene.add(gridHelper);
 
 // Lizard
 
-const updateLizard = createLizard(scene);
+const updateLizard = createLizard(scene, { x: 0, y: 0, z: 0.1 });
 
 // Animate
 

@@ -5,7 +5,8 @@ import {
   Points,
   PointsMaterial,
   Scene,
-  Vector3
+  Vector3,
+  type Vector3Like
 } from 'three';
 
 import { calcUnit, calcYNormal } from '../vectors/utils';
@@ -15,9 +16,10 @@ import { BONES, JOINTS, MASSES, type JointName } from './structure';
 import { updateBones, updateJoints } from './utils';
 
 const DRAG = 2;
-const G = 1/1_000;
+const G = 1/10;
 
 const BONE_STIFFNESS = 50;
+const SKIN_THICKNESS = 0.01;
 
 // Materials
 
@@ -26,7 +28,7 @@ const boneMaterial = new LineBasicMaterial({ color: 0x00ff00 });
 
 // Lizard
 
-export function createLizard(scene: Scene): (secs: number) => void {
+export function createLizard(scene: Scene, initialPosition: Vector3Like): (secs: number) => void {
 
   //==========//
   //  Static  //
@@ -51,7 +53,7 @@ export function createLizard(scene: Scene): (secs: number) => void {
   // Joint positions
 
   const jointPositions = Object.entries(JOINTS).reduce((acc, [key, [x, y, z]]) => {
-    acc[key as keyof typeof JOINTS] = new Vector3(x, y, z);
+    acc[key as keyof typeof JOINTS] = new Vector3(x, y, z).add(initialPosition)
     return acc;
   }, {} as Record<JointName, Vector3>);
 
@@ -158,6 +160,16 @@ export function createLizard(scene: Scene): (secs: number) => void {
         .multiplyScalar(speed * DRAG);
         
       jointForces[joint].sub(dragForce);
+    }
+
+    // Add ground normal forces
+
+    for (const jointKey in JOINTS) {
+      const joint = jointKey as JointName;
+      const y = jointPositions[joint].y;
+      if (y < SKIN_THICKNESS) {
+        jointForces[joint].y += 1_000 * (SKIN_THICKNESS - y);
+      }
     }
 
     //=========//
