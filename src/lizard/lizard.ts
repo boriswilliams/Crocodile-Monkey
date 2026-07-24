@@ -11,10 +11,9 @@ import {
 import { calcUnit, calcYNormal } from '../vectors/utils';
 
 import { getControls } from './controls';
-import { BONES, JOINTS, type JointName } from './structure';
+import { BONES, JOINTS, MASSES, type JointName } from './structure';
 import { updateBones, updateJoints } from './utils';
 
-const MASS = 2;
 const DRAG = 2;
 
 const BONE_STIFFNESS = 50;
@@ -160,7 +159,9 @@ export function createLizard(scene: Scene): (secs: number) => void {
     // Apply force vectors to velocity vectors
 
     for (const joint in JOINTS) {
-      jointVelocities[joint as JointName].add(jointForces[joint as JointName].divideScalar(MASS));
+      jointVelocities[joint as JointName].add(
+        jointForces[joint as JointName].divideScalar(MASSES[joint as JointName])
+      );
     }
 
     // Apply velocity vectors to position vectors

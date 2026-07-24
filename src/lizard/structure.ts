@@ -26,6 +26,32 @@ export const JOINTS = {
 
 export type JointName = keyof typeof JOINTS;
 
+export const MASSES = {
+  head:     2,
+  neck:     1,
+
+  shoulder: 3,
+
+  elbowL:   1,
+  elbowR:   1,
+
+  handL:    1,
+  handR:    1,
+
+  hip:      3,
+
+  kneeL:    1,
+  kneeR:    1,
+
+  footL:    1,
+  footR:    1,
+
+  tail1:    2,
+  tail2:    1,
+  tail3:    1,
+  tail4:    1,
+} satisfies Record<JointName, number>;
+
 export const BONES = {
   head:     ['neck'    , ],
   neck:     ['shoulder', ],
