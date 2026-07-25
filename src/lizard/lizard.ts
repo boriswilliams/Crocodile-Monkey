@@ -18,8 +18,8 @@ const DRAG = 1/50;
 const G = 1/8;
 const FRICTION = 1/1;
 
-const BONE_STIFFNESS = 100;
-const MUSCLE_STIFFNESS = 20;
+const BONE_STIFFNESS = 80;
+const MUSCLE_STIFFNESS = 25;
 const ALIGNER_STIFFNESS = 3;
 
 const SKIN_THICKNESS = 0.01;
@@ -184,7 +184,7 @@ export function createLizard(
     // Reach ground
 
     const REACH = 1/2;
-    const PUSH = 1;
+    const PUSH = 2;
 
     for (const joint of extremityNames) {
       
@@ -225,6 +225,16 @@ export function createLizard(
         y: EQUALISE * (centerOfExtremeties.y - jointPositions[joint].y),
         z: SPREAD * (jointPositions[joint].z - centerOfExtremeties.z)
       });
+
+    // Body expansion
+
+    const EXPANSION = 1/20;
+
+    for (const jointKey in JOINTS) {
+      const joint = jointKey as JointName;
+
+      applyMuscleForce(joint, new Vector3().copy(jointPositions[joint]).sub(center).normalize().multiplyScalar(EXPANSION));
+    }
 
     // Input
 
