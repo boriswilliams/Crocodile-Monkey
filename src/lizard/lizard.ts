@@ -270,7 +270,27 @@ export function createLizard(
       applyMuscleForce(joint, new Vector3().copy(jointPositions[joint]).sub(center).normalize().multiplyScalar(EXPANSION));
     }
 
-    // Input
+    // Negate forces
+
+    const normalJoints = allJoints.filter(joint => jointActions[joint] !== 'none');
+    const normalMass = normalJoints.reduce((acc, joint) => acc += MASSES[joint], 0);
+    forceApplied.negate().divideScalar(normalMass);
+    for (const joint of normalJoints)
+      jointForces[joint].add(forceApplied.clone().multiplyScalar(MASSES[joint]));
+
+    // INPUT //
+
+    const jointPairs = {
+      'footL': 'hipL',
+      'footR': 'hipR',
+      'handL': 'shoulderL',
+      'handR': 'shoulderR'
+    } satisfies Partial<Record<JointName, JointName>>;
+
+    function applyInputForce(joint: keyof typeof jointPairs, vector: Vector3Like) {
+      jointForces[joint].add(vector);
+      jointForces[jointPairs[joint]].sub(vector);
+    }
 
     for (const tail in Array(9))
       jointActions[`tail${tail}` as JointName] = movement.longitudinal === 1 ? 'none' : 'passive';
@@ -347,34 +367,26 @@ export function createLizard(
       for (const joint of extremities) {
         const action = jointActions[joint]
 
-        applyMuscleForce  (joint, getMovementDirection(joint).clone().multiplyScalar( 2));
+        applyInputForce  (joint, getMovementDirection(joint).clone().multiplyScalar( 2));
         if (jointPositions[joint].y <= SKIN_THICKNESS)
-          applyMuscleForce(joint, getMovementDirection(joint).clone().multiplyScalar(-4));
+          applyInputForce(joint, getMovementDirection(joint).clone().multiplyScalar(-4));
         
         if (action === 'reach')
-          applyMuscleForce(joint, { x: 0, y: 2, z: 0 });
+          applyInputForce(joint, { x: 0, y: 2, z: 0 });
         if (action === 'push')
-          applyMuscleForce(joint, { x: 0, y: -2, z: 0 });
+          applyInputForce(joint, { x: 0, y: -2, z: 0 });
       }
 
     if (movement.vertical === -1) {
       
-      for (const extremity of extremities)
-        applyMuscleForce(extremity, { x: 0, y: 0.5, z: 0 });
+      for (const joint of extremities)
+        applyInputForce(joint, { x: 0, y: 0.5, z: 0 });
 
     } else if (movement.vertical === 1) {
 
-      for (const extremity of extremities)
-        applyMuscleForce(extremity, { x: 0, y: -1, z: 0 });
+      for (const joint of extremities)
+        applyInputForce(joint, { x: 0, y: -1, z: 0 });
     }
-
-    // Negate forces
-
-    const normalJoints = allJoints.filter(joint => jointActions[joint] !== 'none');
-    const normalMass = normalJoints.reduce((acc, joint) => acc += MASSES[joint], 0);
-    forceApplied.negate().divideScalar(normalMass);
-    for (const joint of normalJoints)
-      jointForces[joint].add(forceApplied.clone().multiplyScalar(MASSES[joint]));
 
     // NATURAL //
 
