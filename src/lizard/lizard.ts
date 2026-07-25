@@ -183,23 +183,48 @@ export function createLizard(
 
     // Reach ground
 
+    const REACH = 1/2;
+    const PUSH = 1;
+
     for (const joint of extremityNames) {
       
       const y = jointPositions[joint].y;
       
       if (y > SKIN_THICKNESS) {
-        const reachForce = -1 * Math.log(y/SKIN_THICKNESS);
+        const reachForce = - REACH * Math.log(y/SKIN_THICKNESS);
         applyMuscleForce(joint, { x: 0, y: reachForce, z: 0 });
-        
-        const dy = jointVelocities[joint].y;
+
+        const dy = avgVelocity.y;
 
         if (dy < 0) {
 
-          const catchForce = (dy * dy) / (100 * y * y);
-          applyMuscleForce(joint, { x: 0, y: catchForce, z: 0 });
+          const pushForce = PUSH * dy;
+          applyMuscleForce(joint, { x: 0, y: pushForce, z: 0 });
         }
       }
     }
+
+    // Balance
+
+    const EQUALISE = 25;
+    const SPREAD = 1;
+
+    const centerOfExtremeties = Object
+      .values(extremityNames)
+      .reduce(
+        (acc, key) =>
+          acc.add(
+            new Vector3().copy(jointPositions[key]).multiplyScalar(MASSES[key])
+          ),
+        new Vector3(0, 0, 0)
+      ).divideScalar(Object.values(extremityNames).reduce((acc, key) => acc += MASSES[key], 0));
+
+    for (const joint of extremityNames)
+      applyMuscleForce(joint, {
+        x: SPREAD * (jointPositions[joint].x - centerOfExtremeties.x),
+        y: EQUALISE * (centerOfExtremeties.y - jointPositions[joint].y),
+        z: SPREAD * (jointPositions[joint].z - centerOfExtremeties.z)
+      });
 
     // Input
 
