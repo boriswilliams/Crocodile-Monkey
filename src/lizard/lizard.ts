@@ -110,7 +110,9 @@ export function createLizard(
 
   const movement = getControls();
 
-  let extremities: Record<'footL' | 'footR' | 'handL' | 'handR', 'reach' | 'push'> = {
+  type Extremity = 'footL' | 'footR' | 'handL' | 'handR';
+
+  let extremities: Record<Extremity, 'reach' | 'push'> = {
     footL: 'reach',
     footR: 'push',
     handL: 'push',
@@ -207,7 +209,7 @@ export function createLizard(
       direction.y = 0;
 
       for (const extremityKey in extremities) {
-        const extremity = extremityKey as 'handL' | 'handR' | 'footL' | 'footR';
+        const extremity = extremityKey as Extremity;
         const side = extremity.charAt(extremity.length-1) as 'L' | 'R';
         if (extremities[extremity] === 'push') {
           direction.negate();
@@ -259,14 +261,14 @@ export function createLizard(
     if (movement.vertical === -1) {
       
       for (const extremityName in extremities) {
-        const extremity = extremityName as 'handL' | 'handR' | 'footL' | 'footR';
+        const extremity = extremityName as Extremity;
         applyMuscleForce(extremity, { x: 0, y: 0.5, z: 0 });
       }
 
     } else if (movement.vertical === 1) {
 
       for (const extremityName in extremities) {
-        const extremity = extremityName as 'handL' | 'handR' | 'footL' | 'footR';
+        const extremity = extremityName as Extremity;
         applyMuscleForce(extremity, { x: 0, y: -1, z: 0 });
       }
     }
