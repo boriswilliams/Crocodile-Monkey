@@ -288,3 +288,8 @@ export const ALIGNERS = {
 
 } satisfies Record<JointName, JointName[]>;
 
+export const BOX = {
+  x: [-0.4, 0.4],
+  y: [-0.1, 0.4],
+  z: [-1.2, 1.5]
+}
