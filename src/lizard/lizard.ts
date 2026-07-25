@@ -17,7 +17,7 @@ import { applyLengthConstraint, calculateLengths, updateLineGeometry, updateVert
 
 const DAMPING = 2/3;
 const DRAG = 1/50;
-const G = 1/15;
+const G = 1/12;
 const FRICTION = 1/1;
 
 const BONE_STIFFNESS = 80;
@@ -210,7 +210,7 @@ export function createLizard(
       if (joint.includes('foot') || joint.includes('hand')) continue
       const y = jointPositions[joint].y;
       if (y < HEIGHT_PREFERENCE) {
-        const normal = 10 * (HEIGHT_PREFERENCE - y);
+        const normal = 50 * (HEIGHT_PREFERENCE - y);
         applyMuscleForce(joint, { x: 0, y: normal, z: 0 });
       }
     }
@@ -282,7 +282,37 @@ export function createLizard(
     radiansPanel.update(XZangle(bodyDirection) * 100, 314);
 
     const movementDirection = bodyDirection.clone();
-    if (movement.longitudinal === -1) movementDirection.negate();
+
+    const frontDirection = movementDirection.clone();
+    const backDirection = movementDirection.clone();
+
+    if (movement.longitudinal === -1) {
+      frontDirection.negate();
+      backDirection.negate();
+    }
+
+    if (movement.sideways !== 0) {
+      frontDirection.add(
+        bodyDirection
+          .clone()
+          .applyAxisAngle(
+            new Vector3(0, -1, 0),
+            movement.sideways * Math.PI/2
+          )
+      ).normalize();
+      backDirection.add(
+        bodyDirection
+          .clone()
+          .applyAxisAngle(
+            new Vector3(0, 1, 0),
+            movement.sideways * Math.PI/2
+          )
+      ).normalize();
+    }
+
+    function getMovementDirection(joint: JointName) {
+      return joint.indexOf('foot') === 0 ? backDirection : frontDirection;
+    }
 
     for (const joint of extremities) {
       const component = new Vector3().subVectors(
@@ -297,8 +327,10 @@ export function createLizard(
           new Vector3(0, 1, 0),
           XZangle(bodyDirection) - XZangle(initDirection)
         )
-      ).dot(movementDirection);
+      ).dot(getMovementDirection(joint));
+
       extremityPanels[joint].update(component*100, 100);
+      
       if (jointActions[joint] === 'reach' && component > 0.1) {
         jointActions[joint] = 'push';
         reachers -= 1
@@ -311,13 +343,13 @@ export function createLizard(
 
     reachersPanel.update(reachers, 4);
 
-    if (movement.longitudinal !== 0)
+    if (movement.longitudinal !== 0 || movement.sideways !== 0)
       for (const joint of extremities) {
         const action = jointActions[joint]
 
-        applyMuscleForce  (joint, movementDirection.clone().multiplyScalar( 2));
+        applyMuscleForce  (joint, getMovementDirection(joint).clone().multiplyScalar( 2));
         if (jointPositions[joint].y <= SKIN_THICKNESS)
-          applyMuscleForce(joint, movementDirection.clone().multiplyScalar(-4));
+          applyMuscleForce(joint, getMovementDirection(joint).clone().multiplyScalar(-4));
         
         if (action === 'reach')
           applyMuscleForce(joint, { x: 0, y: 2, z: 0 });
