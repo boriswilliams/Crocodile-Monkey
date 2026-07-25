@@ -23,7 +23,7 @@ const MUSCLE_STIFFNESS = 20;
 const ALIGNER_STIFFNESS = 3;
 
 const SKIN_THICKNESS = 0.01;
-const HEIGHT_PREFERENCE = 0.05;
+const HEIGHT_PREFERENCE = 0.03;
 
 const RUN_SPEED = 0.2;
 
@@ -110,7 +110,9 @@ export function createLizard(
 
   const movement = getControls();
 
-  type Extremity = 'footL' | 'footR' | 'handL' | 'handR';
+  const extremityNames = ['footL', 'footR', 'handL', 'handR'] as const;
+
+  type Extremity = typeof extremityNames[number];
 
   let extremities: Record<Extremity, 'reach' | 'push'> = {
     footL: 'reach',
@@ -179,6 +181,26 @@ export function createLizard(
       }
     }
 
+    // Reach ground
+
+    for (const joint of extremityNames) {
+      
+      const y = jointPositions[joint].y;
+      
+      if (y > SKIN_THICKNESS) {
+        const reachForce = -1 * Math.log(y/SKIN_THICKNESS);
+        applyMuscleForce(joint, { x: 0, y: reachForce, z: 0 });
+        
+        const dy = jointVelocities[joint].y;
+
+        if (dy < 0) {
+
+          const catchForce = (dy * dy) / (100 * y * y);
+          applyMuscleForce(joint, { x: 0, y: catchForce, z: 0 });
+        }
+      }
+    }
+
     // Input
 
     if (movement.longitudinal === 1) {
@@ -230,7 +252,9 @@ export function createLizard(
               applyMuscleForce('elbowR', new Vector3(-direction.z, 0, direction.x).normalize().multiplyScalar(1));
             applyMuscleForce(`elbow${side}`, direction.normalize().multiplyScalar(1));
             if (jointPositions[`hand${side}`].y <= SKIN_THICKNESS)
-              applyMuscleForce(`hand${side}`, direction.normalize().multiplyScalar(2));
+              applyMuscleForce(`hand${side}`, direction.normalize().multiplyScalar(3));
+            else
+              applyMuscleForce(`hand${side}`, { x: 0, y: -1, z: 0 });
           
           } else {
             throw new Error('not a foot or a hand');
@@ -275,9 +299,11 @@ export function createLizard(
 
     // Negate forces
 
-    forceApplied.negate().divideScalar(allJoints.length);
+    const nonTail = allJoints.filter(joint => joint.indexOf('tail') === -1);
 
-    for (const joint of allJoints)
+    forceApplied.negate().divideScalar(nonTail.length);
+
+    for (const joint of nonTail)
       jointForces[joint].add(forceApplied);
 
     // NATURAL //
