@@ -1,1 +1,1 @@
-export { createLizard } from './lizard';
+export { Lizard } from './lizard';

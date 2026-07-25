@@ -11,7 +11,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import './style.css';
 
-import { createLizard } from './lizard';
+import { Lizard } from './lizard';
 
 // Stats
 
@@ -43,7 +43,7 @@ scene.add(gridHelper);
 
 // Lizard
 
-const updateLizard = createLizard(
+const lizard = new Lizard(
   scene,
   stats,
   { x: 0, y: 0, z: 0.1 }
@@ -73,7 +73,7 @@ function animate(): void {
   accumulator += frameTime;
 
   while (accumulator >= PHYSICS_TIMESTEP) {
-    updateLizard(PHYSICS_TIMESTEP);
+    lizard.update(PHYSICS_TIMESTEP);
     accumulator -= PHYSICS_TIMESTEP;
   }
 

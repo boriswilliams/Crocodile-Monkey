@@ -7,7 +7,7 @@ type Controls = {
   jump:     0 | 1;
 };
 
-type Movement = {
+export type Movement = {
   longitudinal: -1 | 0 | 1;
   sideways:     -1 | 0 | 1;
   vertical:     -1 | 0 | 1;
