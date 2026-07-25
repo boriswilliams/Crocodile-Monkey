@@ -194,6 +194,8 @@ export function createLizard(
 
     // MUSCLES //
 
+    // Overall negation
+
     const forceApplied = new Vector3(0, 0, 0);
 
     function applyMuscleForce(joint: JointName, vector: Vector3Like) {
@@ -260,16 +262,6 @@ export function createLizard(
         z: SPREAD * (jointPositions[joint].z - centerOfExtremeties.z)
       });
 
-    // Body expansion
-
-    const EXPANSION = 1/20;
-
-    for (const jointKey in JOINTS) {
-      const joint = jointKey as JointName;
-
-      applyMuscleForce(joint, new Vector3().copy(jointPositions[joint]).sub(center).normalize().multiplyScalar(EXPANSION));
-    }
-
     // Negate forces
 
     const normalJoints = allJoints.filter(joint => jointActions[joint] !== 'none');
@@ -279,6 +271,8 @@ export function createLizard(
       jointForces[joint].add(forceApplied.clone().multiplyScalar(MASSES[joint]));
 
     // INPUT //
+
+    // Joint pair negation
 
     const jointPairs = {
       'footL': 'hipL',
@@ -292,8 +286,7 @@ export function createLizard(
       jointForces[jointPairs[joint]].sub(vector);
     }
 
-    for (const tail in Array(9))
-      jointActions[`tail${tail}` as JointName] = movement.longitudinal === 1 ? 'none' : 'passive';
+    // Movement calculation
 
     const bodyDirection = new Vector3().subVectors(jointPositions.thoracic, jointPositions.lumbar);
     bodyDirection.y = 0;
@@ -334,6 +327,11 @@ export function createLizard(
       return joint.indexOf('foot') === 0 ? backDirection : frontDirection;
     }
 
+    // Reachers and pushers
+
+    for (const tail in Array(9))
+      jointActions[`tail${tail}` as JointName] = movement.longitudinal === 1 ? 'none' : 'passive';
+
     for (const joint of extremities) {
       const component = new Vector3().subVectors(
         new Vector3().subVectors(
@@ -362,6 +360,8 @@ export function createLizard(
     }
 
     reachersPanel.update(reachers, 4);
+
+    // Apply forces
 
     if (movement.longitudinal !== 0 || movement.sideways !== 0)
       for (const joint of extremities) {
