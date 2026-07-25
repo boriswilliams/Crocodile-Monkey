@@ -206,23 +206,29 @@ export function createLizard(
       const direction = new Vector3().subVectors(jointPositions.thoracic, jointPositions.lumbar);
       direction.y = 0;
 
-      for (const extremityName in extremities) {
-        const extremity = extremityName as 'handL' | 'handR' | 'footL' | 'footR';
+      for (const extremityKey in extremities) {
+        const extremity = extremityKey as 'handL' | 'handR' | 'footL' | 'footR';
         const side = extremity.charAt(extremity.length-1) as 'L' | 'R';
         if (extremities[extremity] === 'push') {
           direction.negate();
           if (extremity.indexOf('foot') === 0) {
 
             // Push foot
-            applyMuscleForce(extremity, { x: 0, y: -1, z: 0 });
-            if (jointPositions[extremity].y <= SKIN_THICKNESS)
-              applyMuscleForce(extremity, direction.normalize().multiplyScalar(1));
+            applyMuscleForce(`foot${side}`, { x: 0, y: -1, z: 0 });
+            if (jointPositions[`foot${side}`].y <= SKIN_THICKNESS)
+              applyMuscleForce(`foot${side}`, direction.normalize().multiplyScalar(1));
           
           } else if (extremity.indexOf('hand') === 0) {
           
             // Push hand
-            if (jointPositions[extremity].y <= SKIN_THICKNESS)
-              applyMuscleForce(extremity, direction.normalize().multiplyScalar(2));
+            applyMuscleForce(`shoulder${side}`, direction.normalize().multiplyScalar(1));
+            if (side === 'L')
+              applyMuscleForce('elbowL', new Vector3(direction.z, 0, -direction.x).normalize().multiplyScalar(1));
+            if (side === 'R')
+              applyMuscleForce('elbowR', new Vector3(-direction.z, 0, direction.x).normalize().multiplyScalar(1));
+            applyMuscleForce(`elbow${side}`, direction.normalize().multiplyScalar(1));
+            if (jointPositions[`hand${side}`].y <= SKIN_THICKNESS)
+              applyMuscleForce(`hand${side}`, direction.normalize().multiplyScalar(2));
           
           } else {
             throw new Error('not a foot or a hand');
@@ -239,8 +245,8 @@ export function createLizard(
           
             // Reach hand
             applyMuscleForce(`shoulder${side}`, { x: 0, y: 0.6, z: 0 });
-            applyMuscleForce(`elbow${side}`, direction.normalize().multiplyScalar(1.8));
-            applyMuscleForce(`elbow${side}`, { x: 0, y: -1.2, z: 0 });
+            applyMuscleForce(`elbow${side}`, direction.normalize().multiplyScalar(1.7));
+            applyMuscleForce(`elbow${side}`, { x: 0, y: -1.1, z: 0 });
             applyMuscleForce(`hand${side}`, { x: 0, y: 0.6, z: 0 });
           
           } else {
@@ -270,7 +276,7 @@ export function createLizard(
     forceApplied.negate().divideScalar(allJoints.length);
 
     for (const joint of allJoints)
-      jointForces[joint as JointName].add(forceApplied);
+      jointForces[joint].add(forceApplied);
 
     // NATURAL //
 
