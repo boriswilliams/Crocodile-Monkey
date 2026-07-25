@@ -9,13 +9,15 @@ import {
   type Vector3Like
 } from 'three';
 
+import Stats from 'stats.js';
+
 import { getControls } from './controls';
 import { ALIGNERS, BONES, JOINTS, MASSES, MUSCLES, type JointName } from './structure';
 import { applyLengthConstraint, calculateLengths, updateLineGeometry, updateVertexGeometry } from './utils';
 
 const DAMPING = 2/3;
 const DRAG = 1/50;
-const G = 1/8;
+const G = 1/15;
 const FRICTION = 1/1;
 
 const BONE_STIFFNESS = 80;
@@ -23,7 +25,7 @@ const MUSCLE_STIFFNESS = 25;
 const ALIGNER_STIFFNESS = 3;
 
 const SKIN_THICKNESS = 0.01;
-const HEIGHT_PREFERENCE = 0.03;
+const HEIGHT_PREFERENCE = 0.05;
 
 const RUN_SPEED = 0.2;
 
@@ -37,11 +39,36 @@ const centerMaterial = new PointsMaterial({ color: 0xeeee11, size: 0.15 });
 
 // Lizard
 
+function XZangle(vector: Vector3Like) {
+  return Math.atan2(vector.z, vector.x);
+}
+
+function centerOfMass<T extends string>(
+  totalMass: number,
+  masses: Record<T, number>,
+  positions: Record<T, Vector3>,
+) {
+  return Object.entries(positions).reduce((acc, [key, pos]) => {
+    const mass = masses[key as T];
+    return acc.addScaledVector(pos as Vector3, mass);
+  }, new Vector3(0, 0, 0)).divideScalar(totalMass);
+}
+
+const extremities = ['footL', 'footR', 'handL', 'handR'] as const;
+
 export function createLizard(
   scene: Scene,
+  stats: Stats,
   initialPosition: Vector3Like,
   visible?: Partial<Record<'joint' | 'bone' | 'muscle' | 'aligner' | 'center', boolean>>
 ): (secs: number) => void {
+
+  const radiansPanel = stats.addPanel(new Stats.Panel('centi radians', '#ff007f', '#33001a'));
+
+  const extremityPanels = extremities.reduce((acc, joint) => {
+    acc[joint] = stats.addPanel(new Stats.Panel(joint, '#00ff7f', '#33001a'));
+    return acc;
+  }, {} as Record<typeof extremities[number], Stats.Panel>);
 
   //==========//
   //  Render  //
@@ -86,17 +113,30 @@ export function createLizard(
   //  Physics  //
   //===========//
 
+  const totalMass = Object.values(MASSES).reduce((acc, mass) => acc + mass, 0);
+
+  // Joint initials
+
+  const initJointPos = Object.entries(JOINTS).reduce((acc, [key, [x, y, z]]) => {
+    acc[key as JointName] = new Vector3(x, y, z).add(initialPosition)
+    return acc;
+  }, {} as Record<JointName, Vector3>);
+
+  const initCenter = centerOfMass(totalMass, MASSES, initJointPos);
+
+  const initDirection = new Vector3().subVectors(initJointPos.thoracic, initJointPos.lumbar).normalize();
+
   // Joint positions
 
   const jointPositions = Object.entries(JOINTS).reduce((acc, [key, [x, y, z]]) => {
-    acc[key as keyof typeof JOINTS] = new Vector3(x, y, z).add(initialPosition)
+    acc[key as JointName] = new Vector3(x, y, z).add(initialPosition)
     return acc;
   }, {} as Record<JointName, Vector3>);
 
   // Joint velocities
 
   const jointVelocities = Object.entries(JOINTS).reduce((acc, [key]) => {
-    acc[key as keyof typeof JOINTS] = new Vector3(0, 0, 0);
+    acc[key as JointName] = new Vector3(0, 0, 0);
     return acc;
   }, {} as Record<JointName, Vector3>);
 
@@ -110,16 +150,14 @@ export function createLizard(
 
   const movement = getControls();
 
-  const extremityNames = ['footL', 'footR', 'handL', 'handR'] as const;
+  let jointActions = Object.keys(JOINTS).reduce((acc, key) => {
+    acc[key as JointName] = 'passive';
+    return acc;
+  }, {} as Record<JointName, 'reach' | 'push' | 'passive' | 'none'>);
 
-  type Extremity = typeof extremityNames[number];
-
-  let extremities: Record<Extremity, 'reach' | 'push'> = {
-    footL: 'reach',
-    footR: 'push',
-    handL: 'push',
-    handR: 'reach'
-  };
+  for (const joint of extremities)
+    jointActions[joint] = 'push';
+  let reachers = 0;
 
   //==========//
   //  Update  //
@@ -127,23 +165,13 @@ export function createLizard(
 
   function update(secs: number) {
 
-    const center = Object
-      .entries(jointPositions)
-      .reduce(
-        (acc, [key, [x, y, z]]) =>
-          acc.add(
-            new Vector3(x, y, z).multiplyScalar(MASSES[key as JointName])
-          ),
-        new Vector3(0, 0, 0)
-      ).divideScalar(Object.values(MASSES).reduce((acc, mass) => acc += mass, 0));
+    const center = centerOfMass(totalMass, MASSES, jointPositions);
 
     const avgVelocity = Object
       .entries(jointVelocities)
       .reduce(
-        (acc, [key, [x, y, z]]) =>
-          acc.add(
-            new Vector3(x, y, z).multiplyScalar(MASSES[key as JointName])
-          ),
+        (acc, [key, vec]) =>
+          acc.add(vec.clone().multiplyScalar(MASSES[key as JointName])),
         new Vector3(0, 0, 0)
       ).divideScalar(Object.values(MASSES).reduce((acc, mass) => acc += mass, 0));
 
@@ -158,7 +186,7 @@ export function createLizard(
       return acc;
     }, {} as Record<JointName, Vector3>);
 
-    // MUSCLES //
+    MUSCLES //
 
     const forceApplied = new Vector3(0, 0, 0);
 
@@ -186,7 +214,7 @@ export function createLizard(
     const REACH = 1/2;
     const PUSH = 2;
 
-    for (const joint of extremityNames) {
+    for (const joint of extremities) {
       
       const y = jointPositions[joint].y;
       
@@ -210,16 +238,16 @@ export function createLizard(
     const SPREAD = 1;
 
     const centerOfExtremeties = Object
-      .values(extremityNames)
+      .values(extremities)
       .reduce(
         (acc, key) =>
           acc.add(
             new Vector3().copy(jointPositions[key]).multiplyScalar(MASSES[key])
           ),
         new Vector3(0, 0, 0)
-      ).divideScalar(Object.values(extremityNames).reduce((acc, key) => acc += MASSES[key], 0));
+      ).divideScalar(Object.values(extremities).reduce((acc, key) => acc += MASSES[key], 0));
 
-    for (const joint of extremityNames)
+    for (const joint of extremities)
       applyMuscleForce(joint, {
         x: SPREAD * (jointPositions[joint].x - centerOfExtremeties.x),
         y: EQUALISE * (centerOfExtremeties.y - jointPositions[joint].y),
@@ -238,108 +266,75 @@ export function createLizard(
 
     // Input
 
-    if (movement.longitudinal === 1) {
+    for (const tail in Array(9))
+      jointActions[`tail${tail}` as JointName] = movement.longitudinal === 1 ? 'none' : 'passive';
 
-      const REACH_BOT =  0.1;
-      const PUSH_TOP  =  0.05;
+    const bodyDirection = new Vector3().subVectors(jointPositions.thoracic, jointPositions.lumbar);
+    bodyDirection.y = 0;
+    bodyDirection.normalize();
 
-      const leftFootFarRightHandClose = center.distanceTo(jointPositions.footL) - center.distanceTo(jointPositions.handR);
-      const rightFootFarLeftHandClose = center.distanceTo(jointPositions.footR) - center.distanceTo(jointPositions.handL);
+    radiansPanel.update(XZangle(bodyDirection) * 100, 314);
 
-      if (leftFootFarRightHandClose > REACH_BOT) {
-        extremities.footL = 'reach';
-        extremities.handR = 'reach';
-      } else if (leftFootFarRightHandClose < PUSH_TOP) {
-        extremities.footL = 'push';
-        extremities.handR = 'push';
+    const movementDirection = bodyDirection.clone();
+    if (movement.longitudinal === -1) movementDirection.negate();
+
+    for (const joint of extremities) {
+      const component = new Vector3().subVectors(
+        new Vector3().subVectors(
+          jointPositions[joint],
+          center
+        ),
+        new Vector3().subVectors(
+          initJointPos[joint],
+          initCenter
+        ).applyAxisAngle(
+          new Vector3(0, 1, 0),
+          XZangle(bodyDirection) - XZangle(initDirection)
+        )
+      ).dot(movementDirection);
+      extremityPanels[joint].update(component*100, 100);
+      if (jointActions[joint] === 'reach' && component > 0.1) {
+        jointActions[joint] = 'push';
+        reachers += 1
       }
-
-      if (rightFootFarLeftHandClose > REACH_BOT && (extremities.footL === 'push' || avgVelocity.length() > RUN_SPEED)) {
-        extremities.footR = 'reach';
-        extremities.handL = 'reach';
-      } else if (rightFootFarLeftHandClose < PUSH_TOP) {
-        extremities.footR = 'push';
-        extremities.handL = 'push';
-      }
-
-      const direction = new Vector3().subVectors(jointPositions.thoracic, jointPositions.lumbar);
-      direction.y = 0;
-
-      for (const extremityKey in extremities) {
-        const extremity = extremityKey as Extremity;
-        const side = extremity.charAt(extremity.length-1) as 'L' | 'R';
-        if (extremities[extremity] === 'push') {
-          direction.negate();
-          if (extremity.indexOf('foot') === 0) {
-
-            // Push foot
-            applyMuscleForce(`foot${side}`, { x: 0, y: -1, z: 0 });
-            if (jointPositions[`foot${side}`].y <= SKIN_THICKNESS)
-              applyMuscleForce(`foot${side}`, direction.normalize().multiplyScalar(1));
-          
-          } else if (extremity.indexOf('hand') === 0) {
-          
-            // Push hand
-            applyMuscleForce(`shoulder${side}`, direction.normalize().multiplyScalar(1));
-            if (side === 'L')
-              applyMuscleForce('elbowL', new Vector3(direction.z, 0, -direction.x).normalize().multiplyScalar(1));
-            if (side === 'R')
-              applyMuscleForce('elbowR', new Vector3(-direction.z, 0, direction.x).normalize().multiplyScalar(1));
-            applyMuscleForce(`elbow${side}`, direction.normalize().multiplyScalar(1));
-            if (jointPositions[`hand${side}`].y <= SKIN_THICKNESS)
-              applyMuscleForce(`hand${side}`, direction.normalize().multiplyScalar(3));
-            else
-              applyMuscleForce(`hand${side}`, { x: 0, y: -1, z: 0 });
-          
-          } else {
-            throw new Error('not a foot or a hand');
-          }
-          direction.negate();
-        } else {
-          if (extremity.indexOf('foot') === 0) {
-          
-            // Reach foot
-            applyMuscleForce(`knee${side}`, { x: 0, y: 0.6, z: 0 });
-            applyMuscleForce(`foot${side}`, direction.normalize().multiplyScalar(2.4));
-          
-          } else if (extremity.indexOf('hand') === 0) {
-          
-            // Reach hand
-            applyMuscleForce(`shoulder${side}`, { x: 0, y: 0.6, z: 0 });
-            applyMuscleForce(`elbow${side}`, direction.normalize().multiplyScalar(1.7));
-            applyMuscleForce(`elbow${side}`, { x: 0, y: -1.1, z: 0 });
-            applyMuscleForce(`hand${side}`, { x: 0, y: 0.6, z: 0 });
-          
-          } else {
-            throw new Error('not a foot or a hand');
-          }
-        }
+      if (jointActions[joint] === 'push' && component < -0.05 && reachers < 3) {
+        jointActions[joint] = 'reach';
+        reachers += 1
       }
     }
 
+    if (movement.longitudinal !== 0)
+      for (const joint of extremities) {
+        const action = jointActions[joint]
+
+        applyMuscleForce  (joint, movementDirection.clone().multiplyScalar( 2));
+        if (jointPositions[joint].y <= SKIN_THICKNESS)
+          applyMuscleForce(joint, movementDirection.clone().multiplyScalar(-4));
+        
+        if (action === 'reach')
+          applyMuscleForce(joint, { x: 0, y: 2, z: 0 });
+        if (action === 'push')
+          applyMuscleForce(joint, { x: 0, y: -2, z: 0 });
+      }
+
     if (movement.vertical === -1) {
       
-      for (const extremityName in extremities) {
-        const extremity = extremityName as Extremity;
+      for (const extremity of extremities)
         applyMuscleForce(extremity, { x: 0, y: 0.5, z: 0 });
-      }
 
     } else if (movement.vertical === 1) {
 
-      for (const extremityName in extremities) {
-        const extremity = extremityName as Extremity;
+      for (const extremity of extremities)
         applyMuscleForce(extremity, { x: 0, y: -1, z: 0 });
-      }
     }
 
     // Negate forces
 
-    const nonTail = allJoints.filter(joint => joint.indexOf('tail') === -1);
-
-    forceApplied.negate().divideScalar(nonTail.length);
-
-    for (const joint of nonTail)
-      jointForces[joint].add(forceApplied);
+    const normalJoints = allJoints.filter(joint => jointActions[joint] !== 'none');
+    const normalMass = normalJoints.reduce((acc, joint) => acc += MASSES[joint], 0);
+    forceApplied.negate().divideScalar(normalMass);
+    for (const joint of normalJoints)
+      jointForces[joint].add(forceApplied.clone().multiplyScalar(MASSES[joint]));
 
     // NATURAL //
 

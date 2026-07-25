@@ -16,7 +16,6 @@ import { createLizard } from './lizard';
 // Stats
 
 const stats = new Stats();
-stats.showPanel( 0 );
 document.body.appendChild( stats.dom );
 
 // Renderer
@@ -46,6 +45,7 @@ scene.add(gridHelper);
 
 const updateLizard = createLizard(
   scene,
+  stats,
   { x: 0, y: 0, z: 0.1 }
 );
 
@@ -80,6 +80,8 @@ function animate(): void {
   renderer.render(scene, camera);
 
   stats.end();
+  
+  stats.update();
 }
 
 lastTime = performance.now();
