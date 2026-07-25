@@ -63,12 +63,18 @@ export function createLizard(
   visible?: Partial<Record<'joint' | 'bone' | 'muscle' | 'aligner' | 'center', boolean>>
 ): (secs: number) => void {
 
+  //=========//
+  //  Stats  //
+  //=========//
+
   const radiansPanel = stats.addPanel(new Stats.Panel('centi radians', '#ff007f', '#33001a'));
 
   const extremityPanels = extremities.reduce((acc, joint) => {
     acc[joint] = stats.addPanel(new Stats.Panel(joint, '#00ff7f', '#33001a'));
     return acc;
   }, {} as Record<typeof extremities[number], Stats.Panel>);
+
+  const reachersPanel = stats.addPanel(new Stats.Panel('centi radians', '#5555ff', '#ffffff'));
 
   //==========//
   //  Render  //
@@ -295,13 +301,15 @@ export function createLizard(
       extremityPanels[joint].update(component*100, 100);
       if (jointActions[joint] === 'reach' && component > 0.1) {
         jointActions[joint] = 'push';
-        reachers += 1
+        reachers -= 1
       }
       if (jointActions[joint] === 'push' && component < -0.05 && reachers < 3) {
         jointActions[joint] = 'reach';
         reachers += 1
       }
     }
+
+    reachersPanel.update(reachers, 4);
 
     if (movement.longitudinal !== 0)
       for (const joint of extremities) {
