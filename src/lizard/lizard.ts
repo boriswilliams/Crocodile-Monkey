@@ -192,7 +192,7 @@ export function createLizard(
       return acc;
     }, {} as Record<JointName, Vector3>);
 
-    MUSCLES //
+    // MUSCLES //
 
     const forceApplied = new Vector3(0, 0, 0);
 
