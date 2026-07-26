@@ -20,11 +20,7 @@ const BONE_STIFFNESS = 80;
 
 const centerMaterial = new PointsMaterial({ color: 0xeeee11, size: 0.15 });
 
-export class Body<
-
-  JointName extends string
-
-> {
+export class Body<JointName extends string> {
 
   joints: Record<JointName, [number, number, number]>;
   masses: Record<JointName, number>;
@@ -60,9 +56,7 @@ export class Body<
     this.bones = bones;
     this.skinThickness = skinThickness;
 
-    //==========//
-    //  Render  //
-    //==========//
+    // Render
 
     this.jointGeometry = new BufferGeometry();
     const jointPoints = new Points(this.jointGeometry, jointMaterial);
@@ -79,9 +73,7 @@ export class Body<
     centerPoints.frustumCulled = false;
     scene.add(centerPoints);
     
-    //===========//
-    //  Physics  //
-    //===========//
+    // Physics
 
     this.totalMass = (Object.values(masses) as number[]).reduce((acc: number, mass: number) => acc + mass, 0);
 

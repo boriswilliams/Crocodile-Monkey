@@ -15,10 +15,8 @@ import type { Controller } from '../controllers';
 type JointAction = 'reach' | 'push' | 'passive' | 'none';
 
 export abstract class Creature<
-  
   JointName extends string,
   Extremity extends JointName
-
 > extends Body<JointName> {
 
   jointPairs: Record<Extremity, JointName>;
@@ -54,10 +52,8 @@ export abstract class Creature<
     this.heightPreference = heightPreference;
     this.controller = controller;
 
-    //=========//
-    //  Stats  //
-    //=========//
-
+    // Stats
+    
     this.radiansPanel = stats.addPanel(new Stats.Panel('centi radians', '#ff007f', '#33001a'));
 
     this.extremityPanels = (Object.keys(this.jointPairs) as Extremity[]).reduce((acc, joint) => {
@@ -67,9 +63,7 @@ export abstract class Creature<
 
     this.reachersPanel = stats.addPanel(new Stats.Panel('reachers', '#5555ff', '#ffffff'));
     
-    //===========//
-    //  Physics  //
-    //===========//
+    // Physics
 
     this.initDirection = this.getDirection();
 
