@@ -1,6 +1,4 @@
 import {
-  LineBasicMaterial,
-  PointsMaterial,
   Scene,
   Vector3,
   type Vector3Like
@@ -15,9 +13,6 @@ import { BONES, JOINTS, MASSES, type JointName } from './structure';
 
 const SKIN_THICKNESS = 0.01;
 const HEIGHT_PREFERENCE = 0.05;
-
-const jointMaterial = new PointsMaterial({ color: 0xee1111, size: 0.05 });
-const boneMaterial = new LineBasicMaterial({ color: 0x00ee00 });
 
 const jointPairs = {
   'footL': 'hipL',
@@ -43,15 +38,9 @@ export class Lizard extends Creature<JointName, keyof typeof jointPairs> {
       BONES,
       SKIN_THICKNESS,
       HEIGHT_PREFERENCE,
-      jointMaterial,
-      boneMaterial,
       jointPairs,
       controller
     );
-  }
-
-  update(secs: number) {
-    super.update(secs);
   }
 
   getDirection() {

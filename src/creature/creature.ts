@@ -1,6 +1,4 @@
 import {
-  LineBasicMaterial,
-  PointsMaterial,
   Scene,
   Vector3,
   type Vector3Like
@@ -40,13 +38,11 @@ export abstract class Creature<
     bones: Record<JointName, JointName[]>,
     skinThickness: number,
     heightPreference: number,
-    jointMaterial: PointsMaterial,
-    boneMaterial: LineBasicMaterial,
     jointPairs: Record<Extremity, JointName>,
     controller: Controller
   ) {
 
-    super(scene, initialPosition, joints, masses, bones, skinThickness, jointMaterial, boneMaterial);
+    super(scene, initialPosition, joints, masses, bones, skinThickness, true);
 
     this.jointPairs = jointPairs;
     this.heightPreference = heightPreference;

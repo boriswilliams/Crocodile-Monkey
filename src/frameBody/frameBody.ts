@@ -18,6 +18,8 @@ const FRICTION = 1/1;
 
 const BONE_STIFFNESS = 80;
 
+const jointMaterial = new PointsMaterial({ color: 0xee1111, size: 0.05 });
+const boneMaterial = new LineBasicMaterial({ color: 0x00ee00 });
 const centerMaterial = new PointsMaterial({ color: 0xeeee11, size: 0.15 });
 
 export class FrameBody<JointName extends string> {
@@ -27,9 +29,9 @@ export class FrameBody<JointName extends string> {
   bones: Record<JointName, JointName[]>;
   skinThickness: number;
 
-  jointGeometry: BufferGeometry;
-  boneGeometry: BufferGeometry;
-  centerGeometry: BufferGeometry;
+  jointGeometry?: BufferGeometry;
+  boneGeometry?: BufferGeometry;
+  centerGeometry?: BufferGeometry;
 
   totalMass: number;
   initJointPos: Record<JointName, Vector3>;
@@ -47,8 +49,7 @@ export class FrameBody<JointName extends string> {
     masses: Record<JointName, number>,
     bones: Record<JointName, JointName[]>,
     skinThickness: number,
-    jointMaterial: PointsMaterial,
-    boneMaterial: LineBasicMaterial
+    render: boolean
   ) {
 
     this.joints = joints;
@@ -56,22 +57,22 @@ export class FrameBody<JointName extends string> {
     this.bones = bones;
     this.skinThickness = skinThickness;
 
-    // Render
+    if (render) {
+      this.jointGeometry = new BufferGeometry();
+      const jointPoints = new Points(this.jointGeometry, jointMaterial);
+      jointPoints.frustumCulled = false;
+      scene.add(jointPoints);
+      
+      this.boneGeometry = new BufferGeometry();
+      const boneLines = new LineSegments(this.boneGeometry, boneMaterial);
+      boneLines.frustumCulled = false;
+      scene.add(boneLines);
 
-    this.jointGeometry = new BufferGeometry();
-    const jointPoints = new Points(this.jointGeometry, jointMaterial);
-    jointPoints.frustumCulled = false;
-    scene.add(jointPoints);
-    
-    this.boneGeometry = new BufferGeometry();
-    const boneLines = new LineSegments(this.boneGeometry, boneMaterial);
-    boneLines.frustumCulled = false;
-    scene.add(boneLines);
-    
-    this.centerGeometry = new BufferGeometry();
-    const centerPoints = new Points(this.centerGeometry, centerMaterial);
-    centerPoints.frustumCulled = false;
-    scene.add(centerPoints);
+      this.centerGeometry = new BufferGeometry();
+      const centerPoints = new Points(this.centerGeometry, centerMaterial);
+      centerPoints.frustumCulled = false;
+      scene.add(centerPoints);
+    }
     
     // Physics
 
@@ -103,6 +104,15 @@ export class FrameBody<JointName extends string> {
       const mass = this.masses[key as JointName];
       return acc.addScaledVector(pos as Vector3, mass);
     }, new Vector3(0, 0, 0)).divideScalar(this.totalMass);
+  }
+
+  updateGeometry() {
+    if (this.jointGeometry)
+      updateVertexGeometry( this.jointGeometry, this.jointPositions);
+    if (this.boneGeometry)
+      updateLineGeometry(this.bones, this.boneGeometry, this.jointPositions);
+    if (this.centerGeometry)
+      updateVertexGeometry(this.centerGeometry, { center: this.centerOfMass() });
   }
 
   avgVelocity(): Vector3 {
@@ -218,9 +228,7 @@ export class FrameBody<JointName extends string> {
         );
     }
 
-    updateVertexGeometry(          this.jointGeometry, this.jointPositions);
-    updateLineGeometry(this.bones, this.boneGeometry,  this.jointPositions);
-    updateVertexGeometry(          this.centerGeometry, { center: this.centerOfMass() });
+    this.updateGeometry();
   }
 
   update(secs: number) {

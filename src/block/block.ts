@@ -1,29 +1,16 @@
 import {
-  LineBasicMaterial,
-  PointsMaterial,
+  MeshBasicMaterial,
   Scene,
   type Vector3Like
 } from 'three';
 
-import { FrameBody } from '../frameBody';
+import { FullBody } from '../fullBody';
 
-export const JOINTS = {
-  a: [0, 0, 0],
-  b: [0, 0, 1],
-  c: [0, 1, 0],
-  d: [0, 1, 1],
-  e: [1, 0, 0],
-  f: [1, 0, 1],
-  g: [1, 1, 0],
-  h: [1, 1, 1],
-} satisfies Record<string, [number, number, number]>;
+import { JOINTS, TRIANGLES, type JointName } from './structure';
 
-export type JointName = keyof typeof JOINTS;
+const triangleMaterial = new MeshBasicMaterial({ color: 0x00aaff, wireframe: false, side: 1 });
 
-const jointMaterial = new PointsMaterial({ color: 0xee1111, size: 0.05 });
-const boneMaterial = new LineBasicMaterial({ color: 0x00ee00 });
-
-export class Block extends FrameBody<JointName> {
+export class Block extends FullBody<JointName> {
   
   constructor(
     scene: Scene,
@@ -53,9 +40,9 @@ export class Block extends FrameBody<JointName> {
       joints,
       masses,
       bones,
+      TRIANGLES,
       0.01,
-      jointMaterial,
-      boneMaterial
+      triangleMaterial
     )
   }
 }
