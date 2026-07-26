@@ -8,19 +8,11 @@ import {
 
 import Stats from 'stats.js';
 
+import { calcXZangle } from '../vectors';
 import { Body } from '../body';
-
 import type { Controller } from '../controllers';
 
-// Helpers
-
-function XZangle(vector: Vector3Like) {
-  return Math.atan2(vector.z, vector.x);
-}
-
 type JointAction = 'reach' | 'push' | 'passive' | 'none';
-
-// Creature
 
 export abstract class Creature<
   
@@ -187,7 +179,7 @@ export abstract class Creature<
     bodyDirection.y = 0;
     bodyDirection.normalize();
 
-    this.radiansPanel.update(XZangle(bodyDirection) * 100, 314);
+    this.radiansPanel.update(calcXZangle(bodyDirection) * 100, 314);
 
     const movementDirection = bodyDirection.clone();
 
@@ -243,7 +235,7 @@ export abstract class Creature<
           this.initCenter
         ).applyAxisAngle(
           new Vector3(0, 1, 0),
-          XZangle(bodyDirection) - XZangle(this.initDirection)
+          calcXZangle(bodyDirection) - calcXZangle(this.initDirection)
         )
       ).dot(getMovementDirection(joint));
 

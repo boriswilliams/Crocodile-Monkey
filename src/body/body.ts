@@ -18,11 +18,7 @@ const FRICTION = 1/1;
 
 const BONE_STIFFNESS = 80;
 
-// Materials
-
 const centerMaterial = new PointsMaterial({ color: 0xeeee11, size: 0.15 });
-
-// Body
 
 export class Body<
 

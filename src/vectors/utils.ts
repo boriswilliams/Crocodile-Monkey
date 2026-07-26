@@ -1,9 +1,8 @@
-import { Vector3 } from 'three';
+import { type Vector3Like } from 'three';
 
-export function calcUnit(
-  a: Vector3,
-  b: Vector3
-): Vector3 {
+export function calcXZangle(
+  a: Vector3Like
+) {
 
-  return new Vector3().subVectors(a, b).normalize();
+  return Math.atan2(a.z, a.x);
 }
