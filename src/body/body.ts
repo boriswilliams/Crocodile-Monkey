@@ -1,0 +1,232 @@
+import {
+  BufferGeometry,
+  LineBasicMaterial,
+  LineSegments,
+  Points,
+  PointsMaterial,
+  Scene,
+  Vector3,
+  type Vector3Like
+} from 'three';
+
+import { applyLengthConstraint, calculateLengths, updateLineGeometry, updateVertexGeometry } from './utils';
+
+const DAMPING = 2/3;
+const DRAG = 1/50;
+const G = 1/12;
+const FRICTION = 1/1;
+
+const BONE_STIFFNESS = 80;
+
+const SKIN_THICKNESS = 0.01;
+
+// Materials
+
+const centerMaterial = new PointsMaterial({ color: 0xeeee11, size: 0.15 });
+
+// Body
+
+export class Body<
+
+  JointName extends string
+
+> {
+
+  joints: Record<JointName, [number, number, number]>;
+  masses: Record<JointName, number>;
+  bones: Record<JointName, JointName[]>;
+
+  jointGeometry: BufferGeometry;
+  boneGeometry: BufferGeometry;
+  centerGeometry: BufferGeometry;
+
+  totalMass: number;
+  initJointPos: Record<JointName, Vector3>;
+  initCenter: Vector3Like;
+
+  jointPositions: Record<JointName, Vector3>;
+  jointVelocities: Record<JointName, Vector3>;
+  
+  boneLengths: Record<JointName, Partial<Record<JointName, number>>>;
+
+  constructor(
+    scene: Scene,
+    initialPosition: Vector3Like,
+    joints: Record<JointName, [number, number, number]>,
+    masses: Record<JointName, number>,
+    bones: Record<JointName, JointName[]>,
+    jointMaterial: PointsMaterial,
+    boneMaterial: LineBasicMaterial,
+  ) {
+
+    this.joints = joints;
+    this.masses = masses;
+    this.bones = bones;
+
+    //==========//
+    //  Render  //
+    //==========//
+
+    this.jointGeometry = new BufferGeometry();
+    const jointPoints = new Points(this.jointGeometry, jointMaterial);
+    jointPoints.frustumCulled = false;
+    scene.add(jointPoints);
+    
+    this.boneGeometry = new BufferGeometry();
+    const boneLines = new LineSegments(this.boneGeometry, boneMaterial);
+    boneLines.frustumCulled = false;
+    scene.add(boneLines);
+    
+    this.centerGeometry = new BufferGeometry();
+    const centerPoints = new Points(this.centerGeometry, centerMaterial);
+    centerPoints.frustumCulled = false;
+    scene.add(centerPoints);
+    
+    //===========//
+    //  Physics  //
+    //===========//
+
+    this.totalMass = (Object.values(masses) as number[]).reduce((acc: number, mass: number) => acc + mass, 0);
+
+    this.jointPositions = Object.entries(joints).reduce((acc, [key, coords]) => {
+      const [x, y, z] = coords as [number, number, number];
+      acc[key as JointName] = new Vector3(x, y, z).add(initialPosition)
+      return acc;
+    }, {} as Record<JointName, Vector3>);
+
+    this.initJointPos = structuredClone(this.jointPositions);
+
+    this.initCenter = this.centerOfMass();
+
+    this.jointVelocities = Object.entries(joints).reduce((acc, [key]) => {
+      acc[key as JointName] = new Vector3(0, 0, 0);
+      return acc;
+    }, {} as Record<JointName, Vector3>);
+
+    this.boneLengths = calculateLengths(
+      bones,
+      this.jointPositions
+    ) as Record<JointName, Partial<Record<JointName, number>>>;
+  }
+
+  getAvgVelocity(): Vector3 {
+    return Object
+      .entries(this.jointVelocities)
+      .reduce(
+        (acc, [key, vec]) =>
+          acc.add((vec as Vector3).clone().multiplyScalar(this.masses[key as JointName])),
+        new Vector3(0, 0, 0)
+      ).divideScalar(this.totalMass);
+  }
+
+  getJointForces(): Record<JointName, Vector3> {
+
+    // Initialise
+
+    const jointForces = Object.entries(this.joints).reduce((acc, [key]) => {
+      acc[key as JointName] = new Vector3(0, 0, 0);
+      return acc;
+    }, {} as Record<JointName, Vector3>);
+
+    // Length constraints
+
+    applyLengthConstraint(this.boneLengths, this.jointPositions, BONE_STIFFNESS, jointForces);
+
+    // Gravity
+
+    for (const jointKey in this.joints) {
+      const joint = jointKey as JointName;
+      jointForces[joint].add(new Vector3(0, -1, 0).multiplyScalar(this.masses[joint] * G));
+    }
+
+    // Body damping
+
+    const avgVelocity = this.getAvgVelocity();
+
+    for (const jointKey in this.joints) {
+      const joint = jointKey as JointName;
+
+      jointForces[joint].sub(
+        new Vector3().subVectors(
+          this.jointVelocities[joint],
+          avgVelocity
+        ).multiplyScalar(DAMPING)
+      );
+    }
+
+    // Air resistance
+
+    for (const jointKey in this.joints) {
+      const joint = jointKey as JointName;
+
+      const velocity = this.jointVelocities[joint];
+      const speed = velocity.length();
+      const dragForce = new Vector3()
+        .copy(velocity)
+        .multiplyScalar(speed * DRAG);
+        
+      jointForces[joint].sub(dragForce);
+    }
+
+    // Ground normal and friction
+
+    for (const jointKey in this.joints) {
+      const joint = jointKey as JointName;
+      const y = this.jointPositions[joint].y;
+
+      if (y > SKIN_THICKNESS) continue;
+      
+      const normal = (SKIN_THICKNESS - y) / SKIN_THICKNESS;
+      jointForces[joint].y += normal ** 2;
+
+      const xzVelocity = new Vector3().copy(this.jointVelocities[joint]);
+      xzVelocity.y = 0;
+      const friction = xzVelocity.normalize().negate().multiplyScalar(FRICTION * normal);
+
+      jointForces[joint].add(friction);
+    }
+
+    return jointForces;
+  }
+
+  applyJointForces(jointForces: Record<JointName, Vector3>, secs: number) {
+
+    // Force vectors to velocity vectors
+
+    for (const joint in this.joints) {
+      this.jointVelocities[joint as JointName].add(
+        jointForces[joint as JointName]
+          .divideScalar(this.masses[joint as JointName])
+          .multiplyScalar(secs)
+      );
+    }
+
+    // Velocity vectors to position vectors
+
+    for (const joint in this.joints) {
+      this.jointPositions[joint as JointName]
+        .add(
+          new Vector3()
+            .copy(this.jointVelocities[joint as JointName])
+            .multiplyScalar(secs)
+        );
+    }
+
+    // Update geometry
+
+    updateVertexGeometry(          this.jointGeometry, this.jointPositions);
+    updateLineGeometry(this.bones, this.boneGeometry,  this.jointPositions);
+    updateVertexGeometry(          this.centerGeometry, { center: this.centerOfMass() });
+  }
+
+  update(secs: number) {
+    this.applyJointForces(this.getJointForces(), secs);
+  }
+
+  centerOfMass(): Vector3Like {
+    return Object.entries(this.jointPositions).reduce((acc, [key, pos]) => {
+      const mass = this.masses[key as JointName];
+      return acc.addScaledVector(pos as Vector3, mass);
+    }, new Vector3(0, 0, 0)).divideScalar(this.totalMass);
+  }
+}

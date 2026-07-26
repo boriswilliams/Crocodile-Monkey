@@ -1,8 +1,5 @@
 import {
-  BufferGeometry,
   LineBasicMaterial,
-  LineSegments,
-  Points,
   PointsMaterial,
   Scene,
   Vector3,
@@ -11,22 +8,11 @@ import {
 
 import Stats from 'stats.js';
 
-import { applyLengthConstraint, calculateLengths, updateLineGeometry, updateVertexGeometry } from './utils';
 import { getControls, type Movement } from '../lizard/controls';
-
-const DAMPING = 2/3;
-const DRAG = 1/50;
-const G = 1/12;
-const FRICTION = 1/1;
-
-const BONE_STIFFNESS = 80;
+import { Body } from '../body';
 
 const SKIN_THICKNESS = 0.01;
 const HEIGHT_PREFERENCE = 0.05;
-
-// Materials
-
-const centerMaterial = new PointsMaterial({ color: 0xeeee11, size: 0.15 });
 
 // Helpers
 
@@ -39,12 +25,12 @@ type JointAction = 'reach' | 'push' | 'passive' | 'none';
 // Creature
 
 export abstract class Creature<
+  
   JointName extends string,
   Extremity extends JointName
-> {
-  joints: Record<JointName, [number, number, number]>;
-  masses: Record<JointName, number>;
-  bones: Record<JointName, JointName[]>;
+
+> extends Body<JointName> {
+
   extremities: Extremity[];
   jointPairs: Record<Extremity, JointName>;
 
@@ -52,19 +38,7 @@ export abstract class Creature<
   extremityPanels: Record<Extremity, Stats.Panel>;
   reachersPanel: Stats.Panel;
 
-  jointGeometry: BufferGeometry;
-  boneGeometry: BufferGeometry;
-  centerGeometry: BufferGeometry;
-
-  totalMass: number;
-  initJointPos: Record<JointName, Vector3>;
-  initCenter: Vector3Like;
   initDirection: Vector3Like;
-
-  jointPositions: Record<JointName, Vector3>;
-  jointVelocities: Record<JointName, Vector3>;
-  
-  boneLengths: Record<JointName, Partial<Record<JointName, number>>>;
 
   movement: Movement;
   jointActions: Record<JointName, JointAction>;
@@ -82,9 +56,8 @@ export abstract class Creature<
     jointPairs: Record<Extremity, JointName>
   ) {
 
-    this.joints = joints;
-    this.masses = masses;
-    this.bones = bones;
+    super(scene, initialPosition, joints, masses, bones, jointMaterial, boneMaterial);
+
     this.extremities = extemities;
     this.jointPairs = jointPairs;
 
@@ -100,63 +73,12 @@ export abstract class Creature<
     }, {} as Record<typeof this.extremities[number], Stats.Panel>);
 
     this.reachersPanel = stats.addPanel(new Stats.Panel('reachers', '#5555ff', '#ffffff'));
-
-    //==========//
-    //  Render  //
-    //==========//
-
-    this.jointGeometry = new BufferGeometry();
-    const jointPoints = new Points(this.jointGeometry, jointMaterial);
-    jointPoints.frustumCulled = false;
-    scene.add(jointPoints);
-    
-    this.boneGeometry = new BufferGeometry();
-    const boneLines = new LineSegments(this.boneGeometry, boneMaterial);
-    boneLines.frustumCulled = false;
-    scene.add(boneLines);
-    
-    this.centerGeometry = new BufferGeometry();
-    const centerPoints = new Points(this.centerGeometry, centerMaterial);
-    centerPoints.frustumCulled = false;
-    scene.add(centerPoints);
     
     //===========//
     //  Physics  //
     //===========//
 
-    this.totalMass = (Object.values(masses) as number[]).reduce((acc: number, mass: number) => acc + mass, 0);
-
-    // Joint initials
-
-    this.jointPositions = Object.entries(joints).reduce((acc, [key, coords]) => {
-      const [x, y, z] = coords as [number, number, number];
-      acc[key as JointName] = new Vector3(x, y, z).add(initialPosition)
-      return acc;
-    }, {} as Record<JointName, Vector3>);
-
-    this.initJointPos = structuredClone(this.jointPositions);
-
-    this.initCenter = this.centerOfMass();
-
     this.initDirection = this.getDirection();
-
-    // Joint positions
-
-    // Joint velocities
-
-    this.jointVelocities = Object.entries(joints).reduce((acc, [key]) => {
-      acc[key as JointName] = new Vector3(0, 0, 0);
-      return acc;
-    }, {} as Record<JointName, Vector3>);
-
-    // Constraints
-
-    this.boneLengths = calculateLengths(
-      bones,
-      this.jointPositions
-    ) as Record<JointName, Partial<Record<JointName, number>>>;
-
-    // Controls
 
     this.movement = getControls();
 
@@ -171,26 +93,11 @@ export abstract class Creature<
 
   update(secs: number) {
 
+    const jointForces = this.getJointForces();
+
     const center = this.centerOfMass();
 
-    const avgVelocity = Object
-      .entries(this.jointVelocities)
-      .reduce(
-        (acc, [key, vec]) =>
-          acc.add((vec as Vector3).clone().multiplyScalar(this.masses[key as JointName])),
-        new Vector3(0, 0, 0)
-      ).divideScalar(this.totalMass);
-
-    //=======//
-    //  Add  //
-    //=======//
-
-    // Initialise
-
-    const jointForces = Object.entries(this.joints).reduce((acc, [key]) => {
-      acc[key as JointName] = new Vector3(0, 0, 0);
-      return acc;
-    }, {} as Record<JointName, Vector3>);
+    const avgVelocity = this.getAvgVelocity();
 
     // MUSCLES //
 
@@ -383,101 +290,7 @@ export abstract class Creature<
         applyInputForce(joint, { x: 0, y: -1, z: 0 });
     }
 
-    // NATURAL //
-
-    // Length constraints
-
-    applyLengthConstraint(this.boneLengths, this.jointPositions, BONE_STIFFNESS, jointForces);
-
-    // Gravity
-
-    for (const jointKey in this.joints) {
-      const joint = jointKey as JointName;
-      jointForces[joint].add(new Vector3(0, -1, 0).multiplyScalar(this.masses[joint] * G));
-    }
-
-    // Body damping
-
-    for (const jointKey in this.joints) {
-      const joint = jointKey as JointName;
-
-      jointForces[joint].sub(
-        new Vector3().subVectors(
-          this.jointVelocities[joint],
-          avgVelocity
-        ).multiplyScalar(DAMPING)
-      );
-    }
-
-    // Air resistance
-
-    for (const jointKey in this.joints) {
-      const joint = jointKey as JointName;
-
-      const velocity = this.jointVelocities[joint];
-      const speed = velocity.length();
-      const dragForce = new Vector3()
-        .copy(velocity)
-        .multiplyScalar(speed * DRAG);
-        
-      jointForces[joint].sub(dragForce);
-    }
-
-    // Ground normal and friction
-
-    for (const jointKey in this.joints) {
-      const joint = jointKey as JointName;
-      const y = this.jointPositions[joint].y;
-
-      if (y > SKIN_THICKNESS) continue;
-      
-      const normal = (SKIN_THICKNESS - y) / SKIN_THICKNESS;
-      jointForces[joint].y += normal ** 2;
-
-      const xzVelocity = new Vector3().copy(this.jointVelocities[joint]);
-      xzVelocity.y = 0;
-      const friction = xzVelocity.normalize().negate().multiplyScalar(FRICTION * normal);
-
-      jointForces[joint].add(friction);
-    }
-
-    //=========//
-    //  Apply  //
-    //=========//
-
-    // Force vectors to velocity vectors
-
-    for (const joint in this.joints) {
-      this.jointVelocities[joint as JointName].add(
-        jointForces[joint as JointName]
-          .divideScalar(this.masses[joint as JointName])
-          .multiplyScalar(secs)
-      );
-    }
-
-    // Velocity vectors to position vectors
-
-    for (const joint in this.joints) {
-      this.jointPositions[joint as JointName]
-        .add(
-          new Vector3()
-            .copy(this.jointVelocities[joint as JointName])
-            .multiplyScalar(secs)
-        );
-    }
-
-    // Update geometry
-
-    updateVertexGeometry(          this.jointGeometry, this.jointPositions);
-    updateLineGeometry(this.bones, this.boneGeometry,  this.jointPositions);
-    updateVertexGeometry(          this.centerGeometry, { center: this.centerOfMass() });
-  }
-
-  centerOfMass(): Vector3Like {
-    return Object.entries(this.jointPositions).reduce((acc, [key, pos]) => {
-      const mass = this.masses[key as JointName];
-      return acc.addScaledVector(pos as Vector3, mass);
-    }, new Vector3(0, 0, 0)).divideScalar(this.totalMass);
+    this.applyJointForces(jointForces, secs);
   }
 
   abstract getDirection(): Vector3;
