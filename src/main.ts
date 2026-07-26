@@ -11,8 +11,10 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import './style.css';
 
+import { Block } from './block';
 import { Lizard } from './lizard';
 import { KeyboardController } from './controllers';
+import type { Body } from './body';
 
 // Stats
 
@@ -42,14 +44,23 @@ new OrbitControls(camera, renderer.domElement);
 const gridHelper = new GridHelper(100, 100, 0xffffff, 0x808080);
 scene.add(gridHelper);
 
-// Lizard
+// Bodies
 
-const lizard = new Lizard(
+const bodies: Body<string>[] = [];
+
+bodies.push(new Lizard(
   scene,
   stats,
   { x: 0, y: 0, z: 0.1 },
   new KeyboardController()
-);
+));
+
+bodies.push(new Block(
+  scene,
+  { x: 0, y: 0, z: -5 },
+  1,
+  1
+));
 
 // Animate
 
@@ -75,7 +86,7 @@ function animate(): void {
   accumulator += frameTime;
 
   while (accumulator >= PHYSICS_TIMESTEP) {
-    lizard.update(PHYSICS_TIMESTEP);
+    bodies.forEach(body => body.update(PHYSICS_TIMESTEP));
     accumulator -= PHYSICS_TIMESTEP;
   }
 
