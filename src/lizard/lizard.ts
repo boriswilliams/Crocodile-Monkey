@@ -19,7 +19,14 @@ const HEIGHT_PREFERENCE = 0.05;
 const jointMaterial = new PointsMaterial({ color: 0xee1111, size: 0.05 });
 const boneMaterial = new LineBasicMaterial({ color: 0x00ee00 });
 
-export class Lizard extends Creature<JointName, 'footL' | 'footR' | 'handL' | 'handR'> {
+const jointPairs = {
+  'footL': 'hipL',
+  'footR': 'hipR',
+  'handL': 'shoulderL',
+  'handR': 'shoulderR'
+} as const;
+
+export class Lizard extends Creature<JointName, keyof typeof jointPairs> {
 
   constructor(
     scene: Scene,
@@ -38,13 +45,7 @@ export class Lizard extends Creature<JointName, 'footL' | 'footR' | 'handL' | 'h
       HEIGHT_PREFERENCE,
       jointMaterial,
       boneMaterial,
-      ['footL', 'footR', 'handL', 'handR'],
-      {
-        'footL': 'hipL',
-        'footR': 'hipR',
-        'handL': 'shoulderL',
-        'handR': 'shoulderR'
-      },
+      jointPairs,
       controller
     );
   }

@@ -21,7 +21,6 @@ export abstract class Creature<
 
 > extends Body<JointName> {
 
-  extremities: Extremity[];
   jointPairs: Record<Extremity, JointName>;
   heightPreference: number;
 
@@ -45,14 +44,12 @@ export abstract class Creature<
     heightPreference: number,
     jointMaterial: PointsMaterial,
     boneMaterial: LineBasicMaterial,
-    extemities: Extremity[],
     jointPairs: Record<Extremity, JointName>,
     controller: Controller
   ) {
 
     super(scene, initialPosition, joints, masses, bones, skinThickness, jointMaterial, boneMaterial);
 
-    this.extremities = extemities;
     this.jointPairs = jointPairs;
     this.heightPreference = heightPreference;
     this.controller = controller;
@@ -63,10 +60,10 @@ export abstract class Creature<
 
     this.radiansPanel = stats.addPanel(new Stats.Panel('centi radians', '#ff007f', '#33001a'));
 
-    this.extremityPanels = this.extremities.reduce((acc, joint) => {
+    this.extremityPanels = (Object.keys(this.jointPairs) as Extremity[]).reduce((acc, joint) => {
       acc[joint] = stats.addPanel(new Stats.Panel(joint, '#00ff7f', '#33001a'));
       return acc;
-    }, {} as Record<typeof this.extremities[number], Stats.Panel>);
+    }, {} as Record<Extremity, Stats.Panel>);
 
     this.reachersPanel = stats.addPanel(new Stats.Panel('reachers', '#5555ff', '#ffffff'));
     
@@ -81,7 +78,7 @@ export abstract class Creature<
       return acc;
     }, {} as Record<JointName, JointAction>);
 
-    for (const joint of this.extremities)
+    for (const joint in this.jointPairs)
       this.jointActions[joint] = 'push';
   }
 
@@ -117,7 +114,7 @@ export abstract class Creature<
 
     const avgVelocity = this.avgVelocity();
 
-    for (const joint of this.extremities) {
+    for (const joint in this.jointPairs) {
       
       const y = this.jointPositions[joint].y;
       
@@ -140,17 +137,27 @@ export abstract class Creature<
     const EQUALISE = 25;
     const SPREAD = 1;
 
-    const centerOfExtremeties = Object
-      .values(this.extremities)
+    const centerOfExtremeties = (
+      Object.keys(this.jointPairs) as Extremity[]
+    )
       .reduce(
-        (acc, key) =>
+        (acc, joint) =>
           acc.add(
-            new Vector3().copy(this.jointPositions[key]).multiplyScalar(this.masses[key])
-          ),
-        new Vector3(0, 0, 0)
-      ).divideScalar(Object.values(this.extremities).reduce((acc: number, key: Extremity) => acc += this.masses[key], 0));
+            new Vector3().copy(this.jointPositions[joint]).multiplyScalar(this.masses[joint])
+          )
+        , new Vector3(0, 0, 0)
+      )
+      .divideScalar(
+        (
+          Object.keys(this.jointPairs) as Extremity[]
+        ).reduce(
+          (acc: number, joint: Extremity) =>
+            acc += this.masses[joint]
+          , 0
+        )
+      );
 
-    for (const joint of this.extremities)
+    for (const joint in this.jointPairs)
       applyMuscleForce(joint, {
         x: SPREAD * (this.jointPositions[joint].x - centerOfExtremeties.x),
         y: EQUALISE * (centerOfExtremeties.y - this.jointPositions[joint].y),
@@ -222,7 +229,7 @@ export abstract class Creature<
 
     let reachers = 0;
 
-    for (const jointName of this.extremities) {
+    for (const jointName in this.jointPairs) {
       const joint = jointName as Extremity;
 
       const component = new Vector3().subVectors(
@@ -255,7 +262,7 @@ export abstract class Creature<
     // Apply forces
 
     if (this.controller.movement.longitudinal !== 0 || this.controller.movement.sideways !== 0)
-      for (const joint of this.extremities) {
+      for (const joint in this.jointPairs) {
         const action = this.jointActions[joint]
 
         applyativeForce  (joint, getMovementDirection(joint).clone().multiplyScalar( 2));
@@ -270,12 +277,12 @@ export abstract class Creature<
 
     if (this.controller.movement.vertical === -1) {
       
-      for (const joint of this.extremities)
+      for (const joint in this.jointPairs)
         applyativeForce(joint, { x: 0, y: 0.5, z: 0 });
 
     } else if (this.controller.movement.vertical === 1) {
 
-      for (const joint of this.extremities)
+      for (const joint in this.jointPairs)
         applyativeForce(joint, { x: 0, y: -1, z: 0 });
     }
   }
