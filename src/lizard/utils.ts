@@ -1,55 +1,54 @@
 import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three';
 
-import type { JointName } from './structure';
-
 // Structure
 
-export function calculateLengths(
-  relations: Record<JointName, JointName[]>,
-  positions: Record<JointName, Vector3>
-): Record<JointName, Partial<Record<JointName, number>>> {
+export function calculateLengths<K extends string>(
+  relations: Record<K, K[]>,
+  positions: Record<K, Vector3>
+): Record<K, Partial<Record<K, number>>> {
 
   return Object.fromEntries(
     Object.entries(relations)
-      .map(([parent, children]) => {
-        const childDistances = children.reduce((acc, child) => {
-          const parentKey = parent as JointName;
-          const childKey = child as JointName;
-          acc[childKey] = positions[parentKey].distanceTo(positions[childKey]);
+      .map(([joint1, otherJoints]) => {
+        const jointDistances = (otherJoints as K[]).reduce((acc, joint2) => {
+          acc[joint2] = positions[joint1 as K].distanceTo(positions[joint2]);
           return acc;
-        }, {} as Partial<Record<JointName, number>>);
+        }, {} as Partial<Record<K, number>>);
 
-        return [parent, childDistances];
+        return [joint1, jointDistances];
       })
-  ) as Record<JointName, Partial<Record<JointName, number>>>;
+  ) as Record<K, Partial<Record<K, number>>>;
 }
 
-export function applyLengthConstraint(
-  targetLengths: Record<JointName, Partial<Record<JointName, number>>>,
-  positions: Record<JointName, Vector3>,
+export function applyLengthConstraint<K extends string>(
+  targetLengths: Record<K, Partial<Record<K, number>>>,
+  positions: Record<K, Vector3>,
   stiffness: number,
-  forces: Record<JointName, Vector3>
+  forces: Record<K, Vector3>
 ): void {
 
-  for (const lead in targetLengths) {
-    for (const draw in targetLengths[lead as JointName]) {
+  for (const joint1 in targetLengths) {
+    for (const joint2 in targetLengths[joint1]) {
       
-      const stretchVector = new Vector3().subVectors(
-        positions[lead as JointName],
-        positions[draw as JointName]
+      const targetDistance = targetLengths[joint1 as K][joint2 as unknown as K]!;
+
+      const currentDisplacement = new Vector3().subVectors(
+        positions[joint1],
+        positions[joint2 as unknown as K]
       );
       
-      const lengthVector = new Vector3()
-        .copy(stretchVector)
+      const targetDisplacement = new Vector3()
+        .copy(currentDisplacement)
         .normalize()
-        .multiplyScalar(targetLengths[lead as JointName][draw as JointName]!);
-      
-      const diffVector = new Vector3().subVectors(stretchVector, lengthVector);
+        .multiplyScalar(targetDistance);
 
-      const forceVector = diffVector.divideScalar(targetLengths[lead as JointName][draw as JointName]!).multiplyScalar(stiffness);
+      const forceVector = new Vector3()
+        .subVectors(currentDisplacement, targetDisplacement)
+        .divideScalar(targetDistance)
+        .multiplyScalar(stiffness);
 
-      forces[draw as JointName].add(forceVector);
-      forces[lead as JointName].sub(forceVector);
+      forces[joint2 as unknown as K].add(forceVector);
+      forces[joint1].sub(forceVector);
     }
   }
 }
@@ -84,16 +83,16 @@ export function updateLineGeometry<K extends string>(
   jointVectors: Record<K, Vector3>
 ) {
 
-  const linePositions: number[] = Object.entries(lines).flatMap(([parent, children]) => {
+  const linePositions: number[] = Object.entries(lines).flatMap(([joint1Name, otherJoints]) => {
 
-    const lead = jointVectors[parent as K];
+    const joint1 = jointVectors[joint1Name as K];
     
-    return (children as K[]).flatMap((child) => {
-      const draw = jointVectors[child];
+    return (otherJoints as K[]).flatMap((joint2Name) => {
+      const joint2 = jointVectors[joint2Name];
       
       return [
-        lead.x, lead.y, lead.z,
-        draw.x, draw.y, draw.z
+        joint1.x, joint1.y, joint1.z,
+        joint2.x, joint2.y, joint2.z
       ];
     });
   });

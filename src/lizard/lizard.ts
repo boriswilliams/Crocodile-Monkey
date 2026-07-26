@@ -50,6 +50,8 @@ function centerOfMass<T extends string>(
 
 const extremities = ['footL', 'footR', 'handL', 'handR'] as const;
 
+type JointAction = 'reach' | 'push' | 'passive' | 'none';
+
 export class Lizard {
 
   radiansPanel: Stats.Panel;
@@ -71,7 +73,7 @@ export class Lizard {
   boneLengths: Record<JointName, Partial<Record<JointName, number>>>;
 
   movement: Movement;
-  jointActions: Record<JointName, 'reach' | 'push' | 'passive' | 'none'>;
+  jointActions: Record<JointName, JointAction>;
 
   constructor(
     scene: Scene,
@@ -144,7 +146,10 @@ export class Lizard {
 
     // Constraints
 
-    this.boneLengths = calculateLengths(BONES, this.jointPositions);
+    this.boneLengths = calculateLengths(
+      BONES,
+      this.jointPositions
+    ) as Record<JointName, Partial<Record<JointName, number>>>;
 
     // Controls
 
@@ -153,7 +158,7 @@ export class Lizard {
     this.jointActions = Object.keys(JOINTS).reduce((acc, key) => {
       acc[key as JointName] = 'passive';
       return acc;
-    }, {} as Record<JointName, 'reach' | 'push' | 'passive' | 'none'>);
+    }, {} as Record<JointName, JointAction>);
 
     for (const joint of extremities)
       this.jointActions[joint] = 'push';
