@@ -8,7 +8,7 @@ import {
 
 import Stats from 'stats.js';
 
-import { Body } from '../body';
+import { Creature } from '../creature';
 import { BONES, JOINTS, MASSES, type JointName } from './structure';
 
 // Materials
@@ -18,7 +18,7 @@ const boneMaterial = new LineBasicMaterial({ color: 0x00ee00 });
 
 // Lizard
 
-export class Lizard extends Body<JointName, 'footL' | 'footR' | 'handL' | 'handR'> {
+export class Lizard extends Creature<JointName, 'footL' | 'footR' | 'handL' | 'handR'> {
 
   constructor(
     scene: Scene,

@@ -36,9 +36,9 @@ function XZangle(vector: Vector3Like) {
 
 type JointAction = 'reach' | 'push' | 'passive' | 'none';
 
-// Body
+// Creature
 
-export abstract class Body<
+export abstract class Creature<
   JointName extends string,
   Extremity extends JointName
 > {
