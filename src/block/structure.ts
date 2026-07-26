@@ -1,4 +1,4 @@
-import type { TriangleConfig } from '../fullBody';
+import type { TriangleConfig } from '../body';
 
 export const JOINTS = {
   a: [0, 0, 0],

@@ -14,7 +14,7 @@ const FRICTION = 1/1;
 
 const BONE_STIFFNESS = 80;
 
-export class FrameBody<JointName extends string> extends Entity<JointName> {
+export class Frame<JointName extends string> extends Entity<JointName> {
 
   protected skinThickness: number;
 

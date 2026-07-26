@@ -4,13 +4,13 @@ import {
   type Vector3Like
 } from 'three';
 
-import { FullBody } from '../fullBody';
+import { Body } from '../body';
 
 import { JOINTS, TRIANGLES, type JointName } from './structure';
 
 const triangleMaterial = new MeshBasicMaterial({ color: 0x00aaff, wireframe: false, side: 1 });
 
-export class Block extends FullBody<JointName> {
+export class Block extends Body<JointName> {
   
   constructor(
     scene: Scene,

@@ -4,7 +4,7 @@ import {
   type Vector3Like
 } from 'three';
 
-import { FrameBody } from '../frameBody';
+import { Frame } from '../frame';
 
 export type JointAction = 'reach' | 'push' | 'passive' | 'none';
 
@@ -16,7 +16,7 @@ const SPREAD = 1;
 export class PassiveCreature<
   JointName extends string,
   Extremity extends JointName
-> extends FrameBody<JointName> {
+> extends Frame<JointName> {
 
   protected jointPairs: Record<Extremity, JointName>;
   private heightPreference: number;

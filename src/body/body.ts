@@ -6,12 +6,12 @@ import {
   type Vector3Like
 } from 'three';
 
-import { FrameBody } from '../frameBody';
+import { Frame } from '../frame';
 import { updateTriangleGeometry } from './utils';
 
 export type TriangleConfig<K extends string> = [K, K, K];
 
-export class FullBody<JointName extends string> extends FrameBody<string> {
+export class Body<JointName extends string> extends Frame<string> {
 
   private triangles: TriangleConfig<JointName>[];
   protected triangleGeometry: BufferGeometry;
