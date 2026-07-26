@@ -12,6 +12,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import './style.css';
 
 import { Lizard } from './lizard';
+import { KeyboardController } from './controllers';
 
 // Stats
 
@@ -46,7 +47,8 @@ scene.add(gridHelper);
 const lizard = new Lizard(
   scene,
   stats,
-  { x: 0, y: 0, z: 0.1 }
+  { x: 0, y: 0, z: 0.1 },
+  new KeyboardController()
 );
 
 // Animate

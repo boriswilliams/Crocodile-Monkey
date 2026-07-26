@@ -9,6 +9,8 @@ import {
 import Stats from 'stats.js';
 
 import { Creature } from '../creature';
+import type { Controller } from '../controllers';
+
 import { BONES, JOINTS, MASSES, type JointName } from './structure';
 
 const SKIN_THICKNESS = 0.01;
@@ -26,7 +28,8 @@ export class Lizard extends Creature<JointName, 'footL' | 'footR' | 'handL' | 'h
   constructor(
     scene: Scene,
     stats: Stats,
-    initialPosition: Vector3Like
+    initialPosition: Vector3Like,
+    controller: Controller
   ) {
     super(
       scene,
@@ -45,7 +48,8 @@ export class Lizard extends Creature<JointName, 'footL' | 'footR' | 'handL' | 'h
         'footR': 'hipR',
         'handL': 'shoulderL',
         'handR': 'shoulderR'
-      }
+      },
+      controller
     );
   }
 

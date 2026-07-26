@@ -8,8 +8,9 @@ import {
 
 import Stats from 'stats.js';
 
-import { getControls, type Movement } from '../lizard/controls';
 import { Body } from '../body';
+
+import type { Controller } from '../controllers';
 
 // Helpers
 
@@ -38,7 +39,7 @@ export abstract class Creature<
 
   initDirection: Vector3Like;
 
-  movement: Movement;
+  controller: Controller;
   jointActions: Record<JointName, JointAction>;
 
   constructor(
@@ -53,7 +54,8 @@ export abstract class Creature<
     jointMaterial: PointsMaterial,
     boneMaterial: LineBasicMaterial,
     extemities: Extremity[],
-    jointPairs: Record<Extremity, JointName>
+    jointPairs: Record<Extremity, JointName>,
+    controller: Controller
   ) {
 
     super(scene, initialPosition, joints, masses, bones, skinThickness, jointMaterial, boneMaterial);
@@ -61,6 +63,7 @@ export abstract class Creature<
     this.extremities = extemities;
     this.jointPairs = jointPairs;
     this.heightPreference = heightPreference;
+    this.controller = controller;
 
     //=========//
     //  Stats  //
@@ -80,8 +83,6 @@ export abstract class Creature<
     //===========//
 
     this.initDirection = this.getDirection();
-
-    this.movement = getControls();
 
     this.jointActions = Object.keys(joints).reduce((acc, key) => {
       acc[key as JointName] = 'passive';
@@ -200,18 +201,18 @@ export abstract class Creature<
     const frontDirection = movementDirection.clone();
     const backDirection = movementDirection.clone();
 
-    if (this.movement.longitudinal === -1) {
+    if (this.controller.movement.longitudinal === -1) {
       frontDirection.negate();
       backDirection.negate();
     }
 
-    if (this.movement.sideways !== 0) {
+    if (this.controller.movement.sideways !== 0) {
       frontDirection.add(
         bodyDirection
           .clone()
           .applyAxisAngle(
             new Vector3(0, -1, 0),
-            this.movement.sideways * Math.PI/2
+            this.controller.movement.sideways * Math.PI/2
           )
       ).normalize();
       backDirection.add(
@@ -219,7 +220,7 @@ export abstract class Creature<
           .clone()
           .applyAxisAngle(
             new Vector3(0, 1, 0),
-            this.movement.sideways * Math.PI/2
+            this.controller.movement.sideways * Math.PI/2
           )
       ).normalize();
     }
@@ -230,7 +231,7 @@ export abstract class Creature<
     // Reachers and pushers
 
     for (let tail = 0; tail < 9; tail++)
-      this.jointActions[`tail${tail}` as JointName] = this.movement.longitudinal === 1 ? 'none' : 'passive';
+      this.jointActions[`tail${tail}` as JointName] = this.controller.movement.longitudinal === 1 ? 'none' : 'passive';
 
     let reachers = 0;
 
@@ -266,7 +267,7 @@ export abstract class Creature<
 
     // Apply forces
 
-    if (this.movement.longitudinal !== 0 || this.movement.sideways !== 0)
+    if (this.controller.movement.longitudinal !== 0 || this.controller.movement.sideways !== 0)
       for (const joint of this.extremities) {
         const action = this.jointActions[joint]
 
@@ -280,12 +281,12 @@ export abstract class Creature<
           applyInputForce(joint, { x: 0, y: -2, z: 0 });
       }
 
-    if (this.movement.vertical === -1) {
+    if (this.controller.movement.vertical === -1) {
       
       for (const joint of this.extremities)
         applyInputForce(joint, { x: 0, y: 0.5, z: 0 });
 
-    } else if (this.movement.vertical === 1) {
+    } else if (this.controller.movement.vertical === 1) {
 
       for (const joint of this.extremities)
         applyInputForce(joint, { x: 0, y: -1, z: 0 });
