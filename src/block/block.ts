@@ -5,7 +5,7 @@ import {
   type Vector3Like
 } from 'three';
 
-import { Body } from '../body';
+import { FrameBody } from '../frameBody';
 
 export const JOINTS = {
   a: [0, 0, 0],
@@ -23,7 +23,7 @@ export type JointName = keyof typeof JOINTS;
 const jointMaterial = new PointsMaterial({ color: 0xee1111, size: 0.05 });
 const boneMaterial = new LineBasicMaterial({ color: 0x00ee00 });
 
-export class Block extends Body<JointName> {
+export class Block extends FrameBody<JointName> {
   
   constructor(
     scene: Scene,

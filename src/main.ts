@@ -14,7 +14,7 @@ import './style.css';
 import { Block } from './block';
 import { Lizard } from './lizard';
 import { KeyboardController } from './controllers';
-import type { Body } from './body';
+import type { FrameBody } from './frameBody';
 
 // Stats
 
@@ -46,7 +46,7 @@ scene.add(gridHelper);
 
 // Bodies
 
-const bodies: Body<string>[] = [];
+const bodies: FrameBody<string>[] = [];
 
 bodies.push(new Lizard(
   scene,

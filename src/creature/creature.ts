@@ -9,7 +9,7 @@ import {
 import Stats from 'stats.js';
 
 import { calcXZangle } from '../vectors';
-import { Body } from '../body';
+import { FrameBody } from '../frameBody';
 import type { Controller } from '../controllers';
 
 type JointAction = 'reach' | 'push' | 'passive' | 'none';
@@ -17,7 +17,7 @@ type JointAction = 'reach' | 'push' | 'passive' | 'none';
 export abstract class Creature<
   JointName extends string,
   Extremity extends JointName
-> extends Body<JointName> {
+> extends FrameBody<JointName> {
 
   jointPairs: Record<Extremity, JointName>;
   heightPreference: number;

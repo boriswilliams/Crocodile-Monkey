@@ -1,0 +1,1 @@
+export { FrameBody } from './frameBody';
