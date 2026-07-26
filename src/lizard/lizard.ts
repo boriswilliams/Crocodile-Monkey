@@ -6,7 +6,7 @@ import {
 
 import Stats from 'stats.js';
 
-import { Creature } from '../creature';
+import { ActiveCreature } from '../creatures';
 import type { Controller } from '../controllers';
 
 import { BONES, JOINTS, MASSES, type JointName } from './structure';
@@ -21,7 +21,7 @@ const jointPairs = {
   'handR': 'shoulderR'
 } as const;
 
-export class Lizard extends Creature<JointName, keyof typeof jointPairs> {
+export class Lizard extends ActiveCreature<JointName, keyof typeof jointPairs> {
 
   constructor(
     scene: Scene,

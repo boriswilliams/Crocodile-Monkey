@@ -7,18 +7,14 @@ import {
 import Stats from 'stats.js';
 
 import { calcXZangle } from '../vectors';
-import { FrameBody } from '../frameBody';
 import type { Controller } from '../controllers';
 
-type JointAction = 'reach' | 'push' | 'passive' | 'none';
+import { PassiveCreature } from './passiveCreature';
 
-export abstract class Creature<
+export abstract class ActiveCreature<
   JointName extends string,
   Extremity extends JointName
-> extends FrameBody<JointName> {
-
-  private jointPairs: Record<Extremity, JointName>;
-  private heightPreference: number;
+> extends PassiveCreature<JointName, Extremity> {
 
   private radiansPanel: Stats.Panel;
   private extremityPanels: Record<Extremity, Stats.Panel>;
@@ -27,7 +23,6 @@ export abstract class Creature<
   private initDirection: Vector3Like;
 
   private controller: Controller;
-  private jointActions: Record<JointName, JointAction>;
 
   constructor(
     scene: Scene,
@@ -42,11 +37,16 @@ export abstract class Creature<
     controller: Controller
   ) {
 
-    super(scene, initialPosition, joints, masses, bones, skinThickness, true);
-
-    this.jointPairs = jointPairs;
-    this.heightPreference = heightPreference;
-    this.controller = controller;
+    super(
+      scene,
+      initialPosition,
+      joints,
+      masses,
+      bones,
+      skinThickness,
+      heightPreference,
+      jointPairs
+    );
 
     // Stats
     
@@ -59,108 +59,10 @@ export abstract class Creature<
 
     this.reachersPanel = stats.addPanel(new Stats.Panel('reachers', '#5555ff', '#ffffff'));
     
-    // Physics
+    // Controls
 
+    this.controller = controller;
     this.initDirection = this.getDirection();
-
-    this.jointActions = Object.keys(joints).reduce((acc, key) => {
-      acc[key as JointName] = 'passive';
-      return acc;
-    }, {} as Record<JointName, JointAction>);
-
-    for (const joint in this.jointPairs)
-      this.jointActions[joint] = 'push';
-  }
-
-  private addPassiveForces(jointForces: Record<JointName, Vector3>): void {
-
-    // Overall negation
-
-    const forceApplied = new Vector3(0, 0, 0);
-
-    function applyMuscleForce(joint: JointName, vector: Vector3Like) {
-      jointForces[joint].add(vector);
-      forceApplied.add(vector);
-    }
-    
-    const allJoints = Object.keys(jointForces) as JointName[];
-
-    // Off ground
-
-    for (const jointName of allJoints) {
-      const joint = jointName as JointName;
-      if (joint.includes('foot') || joint.includes('hand')) continue
-      const y = this.jointPositions[joint].y;
-      if (y < this.heightPreference) {
-        const normal = 50 * (this.heightPreference - y);
-        applyMuscleForce(joint, { x: 0, y: normal, z: 0 });
-      }
-    }
-
-    // Reach ground
-
-    const REACH = 1/2;
-    const PUSH = 2;
-
-    const avgVelocity = this.avgVelocity();
-
-    for (const joint in this.jointPairs) {
-      
-      const y = this.jointPositions[joint].y;
-      
-      if (y > this.skinThickness) {
-        const reachForce = - REACH * Math.log(y/this.skinThickness);
-        applyMuscleForce(joint, { x: 0, y: reachForce, z: 0 });
-
-        const dy = avgVelocity.y;
-
-        if (dy < 0) {
-
-          const pushForce = PUSH * dy;
-          applyMuscleForce(joint, { x: 0, y: pushForce, z: 0 });
-        }
-      }
-    }
-
-    // Balance
-
-    const EQUALISE = 25;
-    const SPREAD = 1;
-
-    const centerOfExtremeties = (
-      Object.keys(this.jointPairs) as Extremity[]
-    )
-      .reduce(
-        (acc, joint) =>
-          acc.add(
-            new Vector3().copy(this.jointPositions[joint]).multiplyScalar(this.masses[joint])
-          )
-        , new Vector3(0, 0, 0)
-      )
-      .divideScalar(
-        (
-          Object.keys(this.jointPairs) as Extremity[]
-        ).reduce(
-          (acc: number, joint: Extremity) =>
-            acc += this.masses[joint]
-          , 0
-        )
-      );
-
-    for (const joint in this.jointPairs)
-      applyMuscleForce(joint, {
-        x: SPREAD * (this.jointPositions[joint].x - centerOfExtremeties.x),
-        y: EQUALISE * (centerOfExtremeties.y - this.jointPositions[joint].y),
-        z: SPREAD * (this.jointPositions[joint].z - centerOfExtremeties.z)
-      });
-
-    // Negate forces
-
-    const normalJoints = allJoints.filter(joint => this.jointActions[joint] !== 'none');
-    const normalMass = normalJoints.reduce((acc, joint) => acc += this.masses[joint], 0);
-    forceApplied.negate().divideScalar(normalMass);
-    for (const joint of normalJoints)
-      jointForces[joint].add(forceApplied.clone().multiplyScalar(this.masses[joint]));
   }
 
   private addActiveForces(jointForces: Record<JointName, Vector3>): void {
@@ -277,14 +179,10 @@ export abstract class Creature<
     }
   }
 
-  public update(secs: number) {
-
-    const jointForces = this.getJointForces();
-
-    this.addPassiveForces(jointForces);
+  protected getJointForces(): Record<JointName, Vector3> {
+    const jointForces = super.getJointForces();
     this.addActiveForces(jointForces);
-
-    this.applyJointForces(jointForces, secs);
+    return jointForces;
   }
 
   protected abstract getDirection(): Vector3;
