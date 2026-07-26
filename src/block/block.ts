@@ -1,5 +1,4 @@
 import {
-  MeshBasicMaterial,
   Scene,
   type Vector3Like
 } from 'three';
@@ -7,8 +6,6 @@ import {
 import { Body } from '../entities/body';
 
 import { JOINTS, TRIANGLES, type JointName } from './structure';
-
-const triangleMaterial = new MeshBasicMaterial({ color: 0x00aaff, wireframe: false, side: 1 });
 
 export class Block extends Body<JointName> {
   
@@ -40,9 +37,11 @@ export class Block extends Body<JointName> {
       joints,
       masses,
       bones,
+      undefined,
+      undefined,
       TRIANGLES,
       0.01,
-      triangleMaterial
+      0x00aaff
     )
   }
 }

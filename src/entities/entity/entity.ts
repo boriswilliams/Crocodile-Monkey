@@ -9,50 +9,56 @@ import {
   type Vector3Like
 } from 'three';
 
+import type { ColorKey } from '../types';
+
 import { updateLineGeometry, updateVertexGeometry } from './utils';
 
-const jointMaterial = new PointsMaterial({ color: 0xee1111, size: 0.05 });
-const boneMaterial = new LineBasicMaterial({ color: 0x00ee00 });
+const jointMaterial = new PointsMaterial({ color: 0xee1111, size: 0.01 });
 const centerMaterial = new PointsMaterial({ color: 0xeeee11, size: 0.15 });
+
+type Line<K extends string> = { from: K, to: K, color?: ColorKey };
 
 export class Entity<JointName extends string> {
 
-  protected joints: Record<JointName, [number, number, number]>;
   protected masses: Record<JointName, number>;
-  private bones: Record<JointName, JointName[]>;
+  private lines: Line<JointName>[];
 
-  private jointGeometry?: BufferGeometry;
-  private boneGeometry?: BufferGeometry;
+  private pointGeometry?: BufferGeometry;
+  private lineGeometries?: Record<ColorKey, BufferGeometry>;
   private centerGeometry?: BufferGeometry;
 
   protected totalMass: number;
 
-  protected jointPositions: Record<JointName, Vector3>;
-  protected jointVelocities: Record<JointName, Vector3>;
+  protected pointPositions: Record<JointName, Vector3>;
+  protected pointVelocities: Record<JointName, Vector3>;
 
   constructor(
     scene: Scene,
     initialPosition: Vector3Like,
-    joints: Record<JointName, [number, number, number]>,
+    points: Record<JointName, [number, number, number]>,
     masses: Record<JointName, number>,
-    bones: Record<JointName, JointName[]>,
+    lines: Line<JointName>[],
     render: boolean
   ) {
 
-    this.joints = joints;
     this.masses = masses;
-    this.bones = bones;
+    this.lines = lines;
 
     if (render) {
-      this.jointGeometry = new BufferGeometry();
-      const jointPoints = new Points(this.jointGeometry, jointMaterial);
+      this.pointGeometry = new BufferGeometry();
+      const jointPoints = new Points(this.pointGeometry, jointMaterial);
       jointPoints.frustumCulled = false;
       scene.add(jointPoints);
       
-      this.boneGeometry = new BufferGeometry();
-      const boneLines = new LineSegments(this.boneGeometry, boneMaterial);
-      boneLines.frustumCulled = false;
-      scene.add(boneLines);
+      this.lineGeometries = {};
+      for (const { color } of lines) {
+        if (color !== undefined && this.lineGeometries[color] === undefined) {
+          this.lineGeometries[color] = new BufferGeometry();
+          const lineSegments = new LineSegments(this.lineGeometries[color], new LineBasicMaterial({ color }));
+          lineSegments.frustumCulled = false;
+          scene.add(lineSegments);
+        }
+      }
 
       this.centerGeometry = new BufferGeometry();
       const centerPoints = new Points(this.centerGeometry, centerMaterial);
@@ -62,36 +68,38 @@ export class Entity<JointName extends string> {
 
     this.totalMass = (Object.values(masses) as number[]).reduce((acc: number, mass: number) => acc + mass, 0);
 
-    this.jointPositions = Object.entries(joints).reduce((acc, [key, coords]) => {
+    this.pointPositions = Object.entries(points).reduce((acc, [key, coords]) => {
       const [x, y, z] = coords as [number, number, number];
       acc[key as JointName] = new Vector3(x, y, z).add(initialPosition)
       return acc;
     }, {} as Record<JointName, Vector3>);
 
-    this.jointVelocities = Object.entries(joints).reduce((acc, [key]) => {
+    this.pointVelocities = Object.entries(points).reduce((acc, [key]) => {
       acc[key as JointName] = new Vector3(0, 0, 0);
       return acc;
     }, {} as Record<JointName, Vector3>);
   }
 
   protected centerOfMass(): Vector3Like {
-    return Object.entries(this.jointPositions).reduce((acc, [key, pos]) => {
+    return Object.entries(this.pointPositions).reduce((acc, [key, pos]) => {
       const mass = this.masses[key as JointName];
       return acc.addScaledVector(pos as Vector3, mass);
     }, new Vector3(0, 0, 0)).divideScalar(this.totalMass);
   }
 
   protected updateGeometry() {
-    if (this.jointGeometry)
-      updateVertexGeometry( this.jointGeometry, this.jointPositions);
-    if (this.boneGeometry)
-      updateLineGeometry(this.bones, this.boneGeometry, this.jointPositions);
+    if (this.pointGeometry)
+      updateVertexGeometry( this.pointGeometry, this.pointPositions);
+    if (this.lineGeometries)
+      for (const colour in this.lineGeometries) {
+        updateLineGeometry(this.lines.filter(({ color }) => colour == color), this.lineGeometries[colour], this.pointPositions);
+      }
     if (this.centerGeometry)
       updateVertexGeometry(this.centerGeometry, { center: this.centerOfMass() });
   }
 
-  protected getJointForces(): Record<JointName, Vector3> {
-    return Object.entries(this.joints).reduce((acc, [key]) => {
+  protected getPointForces(): Record<JointName, Vector3> {
+    return Object.keys(this.pointPositions).reduce((acc, key) => {
       acc[key as JointName] = new Vector3(0, 0, 0);
       return acc;
     }, {} as Record<JointName, Vector3>);
@@ -99,18 +107,18 @@ export class Entity<JointName extends string> {
 
   private applyJointForces(jointForces: Record<JointName, Vector3>, secs: number): void {
 
-    for (const joint in this.joints)
-      this.jointVelocities[joint as JointName].add(
+    for (const joint in this.pointPositions)
+      this.pointVelocities[joint as JointName].add(
         jointForces[joint as JointName]
           .divideScalar(this.masses[joint as JointName])
           .multiplyScalar(secs)
       );
 
-    for (const joint in this.joints)
-      this.jointPositions[joint as JointName]
+    for (const joint in this.pointPositions)
+      this.pointPositions[joint as JointName]
         .add(
           new Vector3()
-            .copy(this.jointVelocities[joint as JointName])
+            .copy(this.pointVelocities[joint as JointName])
             .multiplyScalar(secs)
         );
 
@@ -118,6 +126,6 @@ export class Entity<JointName extends string> {
   }
 
   public update(secs: number) {
-    this.applyJointForces(this.getJointForces(), secs);
+    this.applyJointForces(this.getPointForces(), secs);
   }
 }

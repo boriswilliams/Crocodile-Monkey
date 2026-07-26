@@ -46,16 +46,16 @@ scene.add(gridHelper);
 
 // Bodies
 
-const bodies: Entity<string>[] = [];
+const entities: Entity<any>[] = [];
 
-bodies.push(new Lizard(
+entities.push(new Lizard(
   scene,
   stats,
   { x: 0, y: 0, z: 0.1 },
   new KeyboardController()
 ));
 
-bodies.push(new Block(
+entities.push(new Block(
   scene,
   { x: 0, y: 0, z: -5 },
   1,
@@ -86,7 +86,7 @@ function animate(): void {
   accumulator += frameTime;
 
   while (accumulator >= PHYSICS_TIMESTEP) {
-    bodies.forEach(body => body.update(PHYSICS_TIMESTEP));
+    entities.forEach(body => body.update(PHYSICS_TIMESTEP));
     accumulator -= PHYSICS_TIMESTEP;
   }
 

@@ -9,7 +9,7 @@ import Stats from 'stats.js';
 import { ActiveCreature } from '../creatures';
 import type { Controller } from '../controllers';
 
-import { BONES, JOINTS, MASSES, type JointName } from './structure';
+import { BONES, CONNECTIONS, FLESH, JOINTS, MASSES, TRIANGLES, type JointName } from './structure';
 
 const SKIN_THICKNESS = 0.01;
 const HEIGHT_PREFERENCE = 0.05;
@@ -37,6 +37,9 @@ export class Lizard extends ActiveCreature<JointName, keyof typeof jointPairs> {
       MASSES,
       BONES,
       SKIN_THICKNESS,
+      FLESH,
+      CONNECTIONS,
+      TRIANGLES,
       HEIGHT_PREFERENCE,
       jointPairs,
       controller
@@ -44,6 +47,6 @@ export class Lizard extends ActiveCreature<JointName, keyof typeof jointPairs> {
   }
 
   protected getDirection() {
-    return new Vector3().subVectors(this.jointPositions.thoracic, this.jointPositions.lumbar).normalize();
+    return new Vector3().subVectors(this.pointPositions.thoracic, this.pointPositions.lumbar).normalize();
   }
 }

@@ -1,10 +1,12 @@
 import {
+  MeshBasicMaterial,
   Scene,
   Vector3,
   type Vector3Like
 } from 'three';
 
-import { Frame } from '../entities/frame';
+import { Body } from '../entities/body';
+import type { ColorKey } from '../entities/types';
 
 export type JointAction = 'reach' | 'push' | 'passive' | 'none';
 
@@ -16,7 +18,7 @@ const SPREAD = 1;
 export class PassiveCreature<
   JointName extends string,
   Extremity extends JointName
-> extends Frame<JointName> {
+> extends Body<JointName> {
 
   protected jointPairs: Record<Extremity, JointName>;
   private heightPreference: number;
@@ -30,11 +32,26 @@ export class PassiveCreature<
     masses: Record<JointName, number>,
     bones: Record<JointName, JointName[]>,
     skinThickness: number,
+    flesh: [number, number, number][],
+    connections: (number | JointName)[][],
+    triangles: [number, number, number][],
     heightPreference: number,
-    jointPairs: Record<Extremity, JointName>
+    jointPairs: Record<Extremity, JointName>,
+    skinColour: ColorKey
   ) {
 
-    super(scene, initialPosition, joints, masses, bones, true, skinThickness);
+    super(
+      scene,
+      initialPosition,
+      joints,
+      masses,
+      bones,
+      flesh,
+      connections,
+      triangles,
+      skinThickness,
+      skinColour
+    );
 
     this.jointPairs = jointPairs;
     this.heightPreference = heightPreference;
@@ -66,7 +83,7 @@ export class PassiveCreature<
     for (const jointName of allJoints) {
       const joint = jointName as JointName;
       if (joint.includes('foot') || joint.includes('hand')) continue
-      const y = this.jointPositions[joint].y;
+      const y = this.pointPositions[joint].y;
       if (y < this.heightPreference) {
         const normal = 50 * (this.heightPreference - y);
         applyMuscleForce(joint, { x: 0, y: normal, z: 0 });
@@ -79,7 +96,7 @@ export class PassiveCreature<
 
     for (const joint in this.jointPairs) {
       
-      const y = this.jointPositions[joint].y;
+      const y = this.pointPositions[joint].y;
       
       if (y > this.skinThickness) {
         const reachForce = - REACH * Math.log(y/this.skinThickness);
@@ -103,7 +120,7 @@ export class PassiveCreature<
       .reduce(
         (acc, joint) =>
           acc.add(
-            new Vector3().copy(this.jointPositions[joint]).multiplyScalar(this.masses[joint])
+            new Vector3().copy(this.pointPositions[joint]).multiplyScalar(this.masses[joint])
           )
         , new Vector3(0, 0, 0)
       )
@@ -119,9 +136,9 @@ export class PassiveCreature<
 
     for (const joint in this.jointPairs)
       applyMuscleForce(joint, {
-        x: SPREAD * (this.jointPositions[joint].x - centerOfExtremeties.x),
-        y: EQUALISE * (centerOfExtremeties.y - this.jointPositions[joint].y),
-        z: SPREAD * (this.jointPositions[joint].z - centerOfExtremeties.z)
+        x: SPREAD * (this.pointPositions[joint].x - centerOfExtremeties.x),
+        y: EQUALISE * (centerOfExtremeties.y - this.pointPositions[joint].y),
+        z: SPREAD * (this.pointPositions[joint].z - centerOfExtremeties.z)
       });
 
     // Negate forces
@@ -133,8 +150,8 @@ export class PassiveCreature<
       jointForces[joint].add(forceApplied.clone().multiplyScalar(this.masses[joint]));
   }
 
-  protected getJointForces(): Record<JointName, Vector3> {
-    const jointForces = super.getJointForces();
+  protected getPointForces(): Record<JointName, Vector3> {
+    const jointForces = super.getPointForces();
     this.addPassiveForces(jointForces);
     return jointForces;
   }

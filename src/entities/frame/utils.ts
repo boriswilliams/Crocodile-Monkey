@@ -1,52 +1,31 @@
 import { Vector3 } from 'three';
 
-export function calculateLengths<K extends string>(
-  relations: Record<K, K[]>,
-  positions: Record<K, Vector3>
-): Record<K, Partial<Record<K, number>>> {
+type Constraint<K extends string | number> = { from: K, to: K, length: number, stiffness: number };
 
-  return Object.fromEntries(
-    Object.entries(relations)
-      .map(([joint1, otherJoints]) => {
-        const jointDistances = (otherJoints as K[]).reduce((acc, joint2) => {
-          acc[joint2] = positions[joint1 as K].distanceTo(positions[joint2]);
-          return acc;
-        }, {} as Partial<Record<K, number>>);
-
-        return [joint1, jointDistances];
-      })
-  ) as Record<K, Partial<Record<K, number>>>;
-}
-
-export function applyLengthConstraint<K extends string>(
-  targetLengths: Record<K, Partial<Record<K, number>>>,
+export function applyLengthConstraint<K extends string | number>(
+  constraints: Constraint<K>[],
   positions: Record<K, Vector3>,
-  stiffness: number,
   forces: Record<K, Vector3>
 ): void {
 
-  for (const joint1 in targetLengths) {
-    for (const joint2 in targetLengths[joint1]) {
+  for (const { from, to, length, stiffness } of constraints) {
+    
+    const currentDisplacement = new Vector3().subVectors(
+      positions[from],
+      positions[to]
+    );
       
-      const targetDistance = targetLengths[joint1 as K][joint2 as unknown as K]!;
+    const targetDisplacement = new Vector3()
+      .copy(currentDisplacement)
+      .normalize()
+      .multiplyScalar(length);
 
-      const currentDisplacement = new Vector3().subVectors(
-        positions[joint1],
-        positions[joint2 as unknown as K]
-      );
-      
-      const targetDisplacement = new Vector3()
-        .copy(currentDisplacement)
-        .normalize()
-        .multiplyScalar(targetDistance);
+    const forceVector = new Vector3()
+      .subVectors(currentDisplacement, targetDisplacement)
+      .divideScalar(length)
+      .multiplyScalar(stiffness);
 
-      const forceVector = new Vector3()
-        .subVectors(currentDisplacement, targetDisplacement)
-        .divideScalar(targetDistance)
-        .multiplyScalar(stiffness);
-
-      forces[joint2 as unknown as K].add(forceVector);
-      forces[joint1].sub(forceVector);
-    }
+    forces[from].sub(forceVector);
+    forces[to].add(forceVector);
   }
 }

@@ -4,15 +4,18 @@ import {
   type Vector3Like
 } from 'three';
 
-import { applyLengthConstraint, calculateLengths } from './utils';
+import type { ColorKey } from '../types';
 import { Entity } from '../entity';
+
+import { applyLengthConstraint } from './utils';
 
 const DAMPING = 2/3;
 const DRAG = 1/50;
 const G = 1/12;
 const FRICTION = 1/1;
 
-const BONE_STIFFNESS = 80;
+type Connection<K extends string> = { from: K, to: K, stiffness: number, color?: ColorKey };
+type Constraint<K extends string> = Connection<K> & { length: number };
 
 export class Frame<JointName extends string> extends Entity<JointName> {
 
@@ -21,14 +24,14 @@ export class Frame<JointName extends string> extends Entity<JointName> {
   protected initJointPos: Record<JointName, Vector3>;
   protected initCenter: Vector3Like;
 
-  private boneLengths: Record<JointName, Partial<Record<JointName, number>>>;
+  private constraints: Constraint<JointName>[];
 
   constructor(
     scene: Scene,
     initialPosition: Vector3Like,
-    joints: Record<JointName, [number, number, number]>,
+    points: Record<JointName, [number, number, number]>,
     masses: Record<JointName, number>,
-    bones: Record<JointName, JointName[]>,
+    connections: Connection<JointName>[],
     render: boolean,
     skinThickness: number
   ) {
@@ -36,26 +39,31 @@ export class Frame<JointName extends string> extends Entity<JointName> {
     super(
       scene,
       initialPosition,
-      joints,
+      points,
       masses,
-      bones,
+      connections,
       render
     );
 
     this.skinThickness = skinThickness;
 
-    this.initJointPos = structuredClone(this.jointPositions);
+    this.initJointPos = structuredClone(this.pointPositions);
     this.initCenter = this.centerOfMass();
 
-    this.boneLengths = calculateLengths(
-      bones,
-      this.jointPositions
-    ) as Record<JointName, Partial<Record<JointName, number>>>;
+    this.constraints = connections.map(
+      ({ from, to, stiffness, color }) => ({
+        from,
+        to,
+        stiffness,
+        color,
+        length: this.pointPositions[from].distanceTo(this.pointPositions[to])
+      })
+    );
   }
 
   protected avgVelocity(): Vector3 {
     return Object
-      .entries(this.jointVelocities)
+      .entries(this.pointVelocities)
       .reduce(
         (acc, [key, vec]) =>
           acc.add((vec as Vector3).clone().multiplyScalar(this.masses[key as JointName])),
@@ -65,12 +73,12 @@ export class Frame<JointName extends string> extends Entity<JointName> {
 
   private addLengthForces(jointForces: Record<JointName, Vector3>): void {
 
-    applyLengthConstraint(this.boneLengths, this.jointPositions, BONE_STIFFNESS, jointForces);
+    applyLengthConstraint(this.constraints, this.pointPositions, jointForces);
   }
 
   private addGravity(jointForces: Record<JointName, Vector3>): void {
 
-    for (const jointKey in this.joints) {
+    for (const jointKey in this.pointPositions) {
       const joint = jointKey as JointName;
       jointForces[joint].add(new Vector3(0, -1, 0).multiplyScalar(this.masses[joint] * G));
     }
@@ -80,12 +88,12 @@ export class Frame<JointName extends string> extends Entity<JointName> {
 
     const avgVelocity = this.avgVelocity();
     
-    for (const jointKey in this.joints) {
+    for (const jointKey in this.pointPositions) {
       const joint = jointKey as JointName;
     
       jointForces[joint].sub(
         new Vector3().subVectors(
-          this.jointVelocities[joint],
+          this.pointVelocities[joint],
           avgVelocity
         ).multiplyScalar(DAMPING)
       );
@@ -94,10 +102,10 @@ export class Frame<JointName extends string> extends Entity<JointName> {
 
   private addAirResistance(jointForces: Record<JointName, Vector3>): void {
 
-    for (const jointKey in this.joints) {
+    for (const jointKey in this.pointPositions) {
       const joint = jointKey as JointName;
 
-      const velocity = this.jointVelocities[joint];
+      const velocity = this.pointVelocities[joint];
       const speed = velocity.length();
       const dragForce = new Vector3()
         .copy(velocity)
@@ -109,16 +117,16 @@ export class Frame<JointName extends string> extends Entity<JointName> {
 
   private addGroundNormalAndFriction(jointForces: Record<JointName, Vector3>): void {
 
-    for (const jointKey in this.joints) {
+    for (const jointKey in this.pointPositions) {
       const joint = jointKey as JointName;
-      const y = this.jointPositions[joint].y;
+      const y = this.pointPositions[joint].y;
 
       if (y > this.skinThickness) continue;
       
       const normal = (this.skinThickness - y) / this.skinThickness;
       jointForces[joint].y += normal ** 2;
 
-      const xzVelocity = new Vector3().copy(this.jointVelocities[joint]);
+      const xzVelocity = new Vector3().copy(this.pointVelocities[joint]);
       xzVelocity.y = 0;
       const friction = xzVelocity.normalize().negate().multiplyScalar(FRICTION * normal);
 
@@ -126,9 +134,9 @@ export class Frame<JointName extends string> extends Entity<JointName> {
     }
   }
 
-  protected getJointForces(): Record<JointName, Vector3> {
+  protected getPointForces(): Record<JointName, Vector3> {
 
-    const jointForces = super.getJointForces();
+    const jointForces = super.getPointForces();
     
     this.addLengthForces(jointForces);
     this.addGravity(jointForces);

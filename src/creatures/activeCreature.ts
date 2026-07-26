@@ -32,6 +32,9 @@ export abstract class ActiveCreature<
     masses: Record<JointName, number>,
     bones: Record<JointName, JointName[]>,
     skinThickness: number,
+    flesh: [number, number, number][],
+    connections: (number | JointName)[][],
+    triangles: [number, number, number][],
     heightPreference: number,
     jointPairs: Record<Extremity, JointName>,
     controller: Controller
@@ -44,8 +47,12 @@ export abstract class ActiveCreature<
       masses,
       bones,
       skinThickness,
+      flesh,
+      connections,
+      triangles,
       heightPreference,
-      jointPairs
+      jointPairs,
+      0x00aaff
     );
 
     // Stats
@@ -126,7 +133,7 @@ export abstract class ActiveCreature<
 
       const component = new Vector3().subVectors(
         new Vector3().subVectors(
-          this.jointPositions[joint],
+          this.pointPositions[joint],
           center
         ),
         new Vector3().subVectors(
@@ -158,7 +165,7 @@ export abstract class ActiveCreature<
         const action = this.jointActions[joint]
 
         applyativeForce  (joint, getMovementDirection(joint).clone().multiplyScalar( 2));
-        if (this.jointPositions[joint].y <= this.skinThickness)
+        if (this.pointPositions[joint].y <= this.skinThickness)
           applyativeForce(joint, getMovementDirection(joint).clone().multiplyScalar(-4));
         
         if (action === 'reach')
@@ -179,8 +186,8 @@ export abstract class ActiveCreature<
     }
   }
 
-  protected getJointForces(): Record<JointName, Vector3> {
-    const jointForces = super.getJointForces();
+  protected getPointForces(): Record<JointName, Vector3> {
+    const jointForces = super.getPointForces();
     this.addActiveForces(jointForces);
     return jointForces;
   }

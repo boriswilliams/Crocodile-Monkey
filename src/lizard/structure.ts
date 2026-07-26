@@ -171,3 +171,19 @@ export const BONES = {
   tail8:    [],
 
 } satisfies Record<JointName, JointName[]>;
+
+export const FLESH = [
+  [ 0,     0.25,   -0.3],
+  [ 0,     0.25,    0.2],
+  [ 0.2,   0.15,    0.1],
+] satisfies [number, number, number][];
+
+export const CONNECTIONS = [
+  [1, 2],
+  [0, 2],
+  [0, 1],
+] satisfies (number | JointName)[][];
+
+export const TRIANGLES = [
+  [0, 2, 1],
+] satisfies [number, number, number][];
