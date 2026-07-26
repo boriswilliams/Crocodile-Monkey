@@ -93,15 +93,7 @@ export abstract class Creature<
       this.jointActions[joint] = 'push';
   }
 
-  update(secs: number) {
-
-    const jointForces = this.getJointForces();
-
-    const center = this.centerOfMass();
-
-    const avgVelocity = this.getAvgVelocity();
-
-    // MUSCLES //
+  addPassiveForces(jointForces: Record<JointName, Vector3>): void {
 
     // Overall negation
 
@@ -130,6 +122,8 @@ export abstract class Creature<
 
     const REACH = 1/2;
     const PUSH = 2;
+
+    const avgVelocity = this.avgVelocity();
 
     for (const joint of this.extremities) {
       
@@ -178,12 +172,11 @@ export abstract class Creature<
     forceApplied.negate().divideScalar(normalMass);
     for (const joint of normalJoints)
       jointForces[joint].add(forceApplied.clone().multiplyScalar(this.masses[joint]));
+  }
 
-    // INPUT //
+  addActiveForces(jointForces: Record<JointName, Vector3>): void {
 
-    // Joint pair negation
-
-    const applyInputForce = (joint: Extremity, vector: Vector3Like) => {
+    const applyativeForce = (joint: Extremity, vector: Vector3Like) => {
       jointForces[joint].add(vector);
       jointForces[this.jointPairs[joint]].sub(vector);
     }
@@ -230,6 +223,8 @@ export abstract class Creature<
 
     // Reachers and pushers
 
+    const center = this.centerOfMass();
+
     for (let tail = 0; tail < 9; tail++)
       this.jointActions[`tail${tail}` as JointName] = this.controller.movement.longitudinal === 1 ? 'none' : 'passive';
 
@@ -271,26 +266,34 @@ export abstract class Creature<
       for (const joint of this.extremities) {
         const action = this.jointActions[joint]
 
-        applyInputForce  (joint, getMovementDirection(joint).clone().multiplyScalar( 2));
+        applyativeForce  (joint, getMovementDirection(joint).clone().multiplyScalar( 2));
         if (this.jointPositions[joint].y <= this.skinThickness)
-          applyInputForce(joint, getMovementDirection(joint).clone().multiplyScalar(-4));
+          applyativeForce(joint, getMovementDirection(joint).clone().multiplyScalar(-4));
         
         if (action === 'reach')
-          applyInputForce(joint, { x: 0, y: 2, z: 0 });
+          applyativeForce(joint, { x: 0, y: 2, z: 0 });
         if (action === 'push')
-          applyInputForce(joint, { x: 0, y: -2, z: 0 });
+          applyativeForce(joint, { x: 0, y: -2, z: 0 });
       }
 
     if (this.controller.movement.vertical === -1) {
       
       for (const joint of this.extremities)
-        applyInputForce(joint, { x: 0, y: 0.5, z: 0 });
+        applyativeForce(joint, { x: 0, y: 0.5, z: 0 });
 
     } else if (this.controller.movement.vertical === 1) {
 
       for (const joint of this.extremities)
-        applyInputForce(joint, { x: 0, y: -1, z: 0 });
+        applyativeForce(joint, { x: 0, y: -1, z: 0 });
     }
+  }
+
+  update(secs: number) {
+
+    const jointForces = this.getJointForces();
+
+    this.addPassiveForces(jointForces);
+    this.addActiveForces(jointForces);
 
     this.applyJointForces(jointForces, secs);
   }

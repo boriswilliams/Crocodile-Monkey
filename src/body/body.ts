@@ -110,7 +110,14 @@ export class Body<
     ) as Record<JointName, Partial<Record<JointName, number>>>;
   }
 
-  getAvgVelocity(): Vector3 {
+  centerOfMass(): Vector3Like {
+    return Object.entries(this.jointPositions).reduce((acc, [key, pos]) => {
+      const mass = this.masses[key as JointName];
+      return acc.addScaledVector(pos as Vector3, mass);
+    }, new Vector3(0, 0, 0)).divideScalar(this.totalMass);
+  }
+
+  avgVelocity(): Vector3 {
     return Object
       .entries(this.jointVelocities)
       .reduce(
@@ -120,33 +127,34 @@ export class Body<
       ).divideScalar(this.totalMass);
   }
 
-  getJointForces(): Record<JointName, Vector3> {
+  initialiseJointForces(): Record<JointName, Vector3> {
 
-    // Initialise
-
-    const jointForces = Object.entries(this.joints).reduce((acc, [key]) => {
+    return Object.entries(this.joints).reduce((acc, [key]) => {
       acc[key as JointName] = new Vector3(0, 0, 0);
       return acc;
     }, {} as Record<JointName, Vector3>);
+  }
 
-    // Length constraints
-
+  addLengthForces(jointForces: Record<JointName, Vector3>): void {
+    
     applyLengthConstraint(this.boneLengths, this.jointPositions, BONE_STIFFNESS, jointForces);
+  }
 
-    // Gravity
+  addGravity(jointForces: Record<JointName, Vector3>): void {
 
     for (const jointKey in this.joints) {
       const joint = jointKey as JointName;
       jointForces[joint].add(new Vector3(0, -1, 0).multiplyScalar(this.masses[joint] * G));
     }
+  }
 
-    // Body damping
+  addBodyDamping(jointForces: Record<JointName, Vector3>): void {
 
-    const avgVelocity = this.getAvgVelocity();
-
+    const avgVelocity = this.avgVelocity();
+    
     for (const jointKey in this.joints) {
       const joint = jointKey as JointName;
-
+    
       jointForces[joint].sub(
         new Vector3().subVectors(
           this.jointVelocities[joint],
@@ -154,8 +162,9 @@ export class Body<
         ).multiplyScalar(DAMPING)
       );
     }
+  }
 
-    // Air resistance
+  addAirResistance(jointForces: Record<JointName, Vector3>): void {
 
     for (const jointKey in this.joints) {
       const joint = jointKey as JointName;
@@ -168,8 +177,9 @@ export class Body<
         
       jointForces[joint].sub(dragForce);
     }
+  }
 
-    // Ground normal and friction
+  addGroundNormalAndFriction(jointForces: Record<JointName, Vector3>): void {
 
     for (const jointKey in this.joints) {
       const joint = jointKey as JointName;
@@ -186,13 +196,22 @@ export class Body<
 
       jointForces[joint].add(friction);
     }
+  }
+
+  getJointForces(): Record<JointName, Vector3> {
+
+    const jointForces = this.initialiseJointForces();
+    
+    this.addLengthForces(jointForces);
+    this.addGravity(jointForces);
+    this.addBodyDamping(jointForces);
+    this.addAirResistance(jointForces);
+    this.addGroundNormalAndFriction(jointForces);
 
     return jointForces;
   }
 
-  applyJointForces(jointForces: Record<JointName, Vector3>, secs: number) {
-
-    // Force vectors to velocity vectors
+  applyJointForces(jointForces: Record<JointName, Vector3>, secs: number): void {
 
     for (const joint in this.joints) {
       this.jointVelocities[joint as JointName].add(
@@ -201,8 +220,6 @@ export class Body<
           .multiplyScalar(secs)
       );
     }
-
-    // Velocity vectors to position vectors
 
     for (const joint in this.joints) {
       this.jointPositions[joint as JointName]
@@ -213,8 +230,6 @@ export class Body<
         );
     }
 
-    // Update geometry
-
     updateVertexGeometry(          this.jointGeometry, this.jointPositions);
     updateLineGeometry(this.bones, this.boneGeometry,  this.jointPositions);
     updateVertexGeometry(          this.centerGeometry, { center: this.centerOfMass() });
@@ -222,12 +237,5 @@ export class Body<
 
   update(secs: number) {
     this.applyJointForces(this.getJointForces(), secs);
-  }
-
-  centerOfMass(): Vector3Like {
-    return Object.entries(this.jointPositions).reduce((acc, [key, pos]) => {
-      const mass = this.masses[key as JointName];
-      return acc.addScaledVector(pos as Vector3, mass);
-    }, new Vector3(0, 0, 0)).divideScalar(this.totalMass);
   }
 }
