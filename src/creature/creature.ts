@@ -11,9 +11,6 @@ import Stats from 'stats.js';
 import { getControls, type Movement } from '../lizard/controls';
 import { Body } from '../body';
 
-const SKIN_THICKNESS = 0.01;
-const HEIGHT_PREFERENCE = 0.05;
-
 // Helpers
 
 function XZangle(vector: Vector3Like) {
@@ -33,6 +30,7 @@ export abstract class Creature<
 
   extremities: Extremity[];
   jointPairs: Record<Extremity, JointName>;
+  heightPreference: number;
 
   radiansPanel: Stats.Panel;
   extremityPanels: Record<Extremity, Stats.Panel>;
@@ -50,16 +48,19 @@ export abstract class Creature<
     joints: Record<JointName, [number, number, number]>,
     masses: Record<JointName, number>,
     bones: Record<JointName, JointName[]>,
+    skinThickness: number,
+    heightPreference: number,
     jointMaterial: PointsMaterial,
     boneMaterial: LineBasicMaterial,
     extemities: Extremity[],
     jointPairs: Record<Extremity, JointName>
   ) {
 
-    super(scene, initialPosition, joints, masses, bones, jointMaterial, boneMaterial);
+    super(scene, initialPosition, joints, masses, bones, skinThickness, jointMaterial, boneMaterial);
 
     this.extremities = extemities;
     this.jointPairs = jointPairs;
+    this.heightPreference = heightPreference;
 
     //=========//
     //  Stats  //
@@ -118,8 +119,8 @@ export abstract class Creature<
       const joint = jointName as JointName;
       if (joint.includes('foot') || joint.includes('hand')) continue
       const y = this.jointPositions[joint].y;
-      if (y < HEIGHT_PREFERENCE) {
-        const normal = 50 * (HEIGHT_PREFERENCE - y);
+      if (y < this.heightPreference) {
+        const normal = 50 * (this.heightPreference - y);
         applyMuscleForce(joint, { x: 0, y: normal, z: 0 });
       }
     }
@@ -133,8 +134,8 @@ export abstract class Creature<
       
       const y = this.jointPositions[joint].y;
       
-      if (y > SKIN_THICKNESS) {
-        const reachForce = - REACH * Math.log(y/SKIN_THICKNESS);
+      if (y > this.skinThickness) {
+        const reachForce = - REACH * Math.log(y/this.skinThickness);
         applyMuscleForce(joint, { x: 0, y: reachForce, z: 0 });
 
         const dy = avgVelocity.y;
@@ -270,7 +271,7 @@ export abstract class Creature<
         const action = this.jointActions[joint]
 
         applyInputForce  (joint, getMovementDirection(joint).clone().multiplyScalar( 2));
-        if (this.jointPositions[joint].y <= SKIN_THICKNESS)
+        if (this.jointPositions[joint].y <= this.skinThickness)
           applyInputForce(joint, getMovementDirection(joint).clone().multiplyScalar(-4));
         
         if (action === 'reach')

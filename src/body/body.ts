@@ -18,8 +18,6 @@ const FRICTION = 1/1;
 
 const BONE_STIFFNESS = 80;
 
-const SKIN_THICKNESS = 0.01;
-
 // Materials
 
 const centerMaterial = new PointsMaterial({ color: 0xeeee11, size: 0.15 });
@@ -35,6 +33,7 @@ export class Body<
   joints: Record<JointName, [number, number, number]>;
   masses: Record<JointName, number>;
   bones: Record<JointName, JointName[]>;
+  skinThickness: number;
 
   jointGeometry: BufferGeometry;
   boneGeometry: BufferGeometry;
@@ -55,13 +54,15 @@ export class Body<
     joints: Record<JointName, [number, number, number]>,
     masses: Record<JointName, number>,
     bones: Record<JointName, JointName[]>,
+    skinThickness: number,
     jointMaterial: PointsMaterial,
-    boneMaterial: LineBasicMaterial,
+    boneMaterial: LineBasicMaterial
   ) {
 
     this.joints = joints;
     this.masses = masses;
     this.bones = bones;
+    this.skinThickness = skinThickness;
 
     //==========//
     //  Render  //
@@ -174,9 +175,9 @@ export class Body<
       const joint = jointKey as JointName;
       const y = this.jointPositions[joint].y;
 
-      if (y > SKIN_THICKNESS) continue;
+      if (y > this.skinThickness) continue;
       
-      const normal = (SKIN_THICKNESS - y) / SKIN_THICKNESS;
+      const normal = (this.skinThickness - y) / this.skinThickness;
       jointForces[joint].y += normal ** 2;
 
       const xzVelocity = new Vector3().copy(this.jointVelocities[joint]);
