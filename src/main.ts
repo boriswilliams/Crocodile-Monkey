@@ -14,7 +14,7 @@ import './style.css';
 import { Block } from './block';
 import { Lizard } from './lizard';
 import { KeyboardController } from './controllers';
-import type { Entity } from './entity';
+import type { Entity } from './entities/entity';
 
 // Stats
 

@@ -4,7 +4,7 @@ import {
   type Vector3Like
 } from 'three';
 
-import { Body } from '../body';
+import { Body } from '../entities/body';
 
 import { JOINTS, TRIANGLES, type JointName } from './structure';
 

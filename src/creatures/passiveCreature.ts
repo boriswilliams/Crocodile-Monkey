@@ -4,7 +4,7 @@ import {
   type Vector3Like
 } from 'three';
 
-import { Frame } from '../frame';
+import { Frame } from '../entities/frame';
 
 export type JointAction = 'reach' | 'push' | 'passive' | 'none';
 
