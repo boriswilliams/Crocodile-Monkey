@@ -33,8 +33,8 @@ export class FullBody<JointName extends string> extends FrameBody<string> {
       joints,
       masses,
       bones,
-      skinThickness,
-      false
+      false,
+      skinThickness
     );
 
     this.triangles = triangles;

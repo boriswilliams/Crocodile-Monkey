@@ -34,7 +34,7 @@ export class PassiveCreature<
     jointPairs: Record<Extremity, JointName>
   ) {
 
-    super(scene, initialPosition, joints, masses, bones, skinThickness, true);
+    super(scene, initialPosition, joints, masses, bones, true, skinThickness);
 
     this.jointPairs = jointPairs;
     this.heightPreference = heightPreference;
