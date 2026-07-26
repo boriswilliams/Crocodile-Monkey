@@ -179,7 +179,7 @@ export const FLESH = [
 ] satisfies [number, number, number][];
 
 export const CONNECTIONS = [
-  [1, 2],
+  [1, 2, 'thoracic'],
   [0, 2],
   [0, 1],
 ] satisfies (number | JointName)[][];

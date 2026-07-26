@@ -22,7 +22,7 @@ export function applyLengthConstraint<K extends string | number>(
 
     const forceVector = new Vector3()
       .subVectors(currentDisplacement, targetDisplacement)
-      .divideScalar(length)
+      .divideScalar(Math.max(0.02, length))
       .multiplyScalar(stiffness);
 
     forces[from].sub(forceVector);
