@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Vector3, type Vector3Like } from 'three';
 
 // Structure
 
@@ -67,12 +67,12 @@ export function updateGeometry(
 
 export function updateVertexGeometry<K extends string>(
   vertexGeometry: BufferGeometry,
-  vertexVectors: Record<K, Vector3>
+  vertexVectors: Record<K, Vector3Like>
 ): void {
   
   updateGeometry(
     vertexGeometry,
-    Object.values<Vector3>(vertexVectors).flatMap(vertex => [vertex.x, vertex.y, vertex.z]),
+    Object.values<Vector3Like>(vertexVectors).flatMap(vertex => [vertex.x, vertex.y, vertex.z]),
     3
   );
 }
