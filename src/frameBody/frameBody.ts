@@ -24,23 +24,23 @@ const centerMaterial = new PointsMaterial({ color: 0xeeee11, size: 0.15 });
 
 export class FrameBody<JointName extends string> {
 
-  joints: Record<JointName, [number, number, number]>;
-  masses: Record<JointName, number>;
-  bones: Record<JointName, JointName[]>;
-  skinThickness: number;
+  private joints: Record<JointName, [number, number, number]>;
+  protected masses: Record<JointName, number>;
+  private bones: Record<JointName, JointName[]>;
+  protected skinThickness: number;
 
-  jointGeometry?: BufferGeometry;
-  boneGeometry?: BufferGeometry;
-  centerGeometry?: BufferGeometry;
+  private jointGeometry?: BufferGeometry;
+  private boneGeometry?: BufferGeometry;
+  private centerGeometry?: BufferGeometry;
 
-  totalMass: number;
-  initJointPos: Record<JointName, Vector3>;
-  initCenter: Vector3Like;
+  private totalMass: number;
+  protected initJointPos: Record<JointName, Vector3>;
+  protected initCenter: Vector3Like;
 
-  jointPositions: Record<JointName, Vector3>;
-  jointVelocities: Record<JointName, Vector3>;
+  protected jointPositions: Record<JointName, Vector3>;
+  private jointVelocities: Record<JointName, Vector3>;
   
-  boneLengths: Record<JointName, Partial<Record<JointName, number>>>;
+  private boneLengths: Record<JointName, Partial<Record<JointName, number>>>;
 
   constructor(
     scene: Scene,
@@ -99,14 +99,14 @@ export class FrameBody<JointName extends string> {
     ) as Record<JointName, Partial<Record<JointName, number>>>;
   }
 
-  centerOfMass(): Vector3Like {
+  protected centerOfMass(): Vector3Like {
     return Object.entries(this.jointPositions).reduce((acc, [key, pos]) => {
       const mass = this.masses[key as JointName];
       return acc.addScaledVector(pos as Vector3, mass);
     }, new Vector3(0, 0, 0)).divideScalar(this.totalMass);
   }
 
-  updateGeometry() {
+  protected updateGeometry() {
     if (this.jointGeometry)
       updateVertexGeometry( this.jointGeometry, this.jointPositions);
     if (this.boneGeometry)
@@ -115,7 +115,7 @@ export class FrameBody<JointName extends string> {
       updateVertexGeometry(this.centerGeometry, { center: this.centerOfMass() });
   }
 
-  avgVelocity(): Vector3 {
+  protected avgVelocity(): Vector3 {
     return Object
       .entries(this.jointVelocities)
       .reduce(
@@ -125,7 +125,7 @@ export class FrameBody<JointName extends string> {
       ).divideScalar(this.totalMass);
   }
 
-  initialiseJointForces(): Record<JointName, Vector3> {
+  private initialiseJointForces(): Record<JointName, Vector3> {
 
     return Object.entries(this.joints).reduce((acc, [key]) => {
       acc[key as JointName] = new Vector3(0, 0, 0);
@@ -133,12 +133,12 @@ export class FrameBody<JointName extends string> {
     }, {} as Record<JointName, Vector3>);
   }
 
-  addLengthForces(jointForces: Record<JointName, Vector3>): void {
+  private addLengthForces(jointForces: Record<JointName, Vector3>): void {
     
     applyLengthConstraint(this.boneLengths, this.jointPositions, BONE_STIFFNESS, jointForces);
   }
 
-  addGravity(jointForces: Record<JointName, Vector3>): void {
+  private addGravity(jointForces: Record<JointName, Vector3>): void {
 
     for (const jointKey in this.joints) {
       const joint = jointKey as JointName;
@@ -146,7 +146,7 @@ export class FrameBody<JointName extends string> {
     }
   }
 
-  addBodyDamping(jointForces: Record<JointName, Vector3>): void {
+  private addBodyDamping(jointForces: Record<JointName, Vector3>): void {
 
     const avgVelocity = this.avgVelocity();
     
@@ -162,7 +162,7 @@ export class FrameBody<JointName extends string> {
     }
   }
 
-  addAirResistance(jointForces: Record<JointName, Vector3>): void {
+  private addAirResistance(jointForces: Record<JointName, Vector3>): void {
 
     for (const jointKey in this.joints) {
       const joint = jointKey as JointName;
@@ -177,7 +177,7 @@ export class FrameBody<JointName extends string> {
     }
   }
 
-  addGroundNormalAndFriction(jointForces: Record<JointName, Vector3>): void {
+  private addGroundNormalAndFriction(jointForces: Record<JointName, Vector3>): void {
 
     for (const jointKey in this.joints) {
       const joint = jointKey as JointName;
@@ -196,7 +196,7 @@ export class FrameBody<JointName extends string> {
     }
   }
 
-  getJointForces(): Record<JointName, Vector3> {
+  protected getJointForces(): Record<JointName, Vector3> {
 
     const jointForces = this.initialiseJointForces();
     
@@ -209,7 +209,7 @@ export class FrameBody<JointName extends string> {
     return jointForces;
   }
 
-  applyJointForces(jointForces: Record<JointName, Vector3>, secs: number): void {
+  protected applyJointForces(jointForces: Record<JointName, Vector3>, secs: number): void {
 
     for (const joint in this.joints) {
       this.jointVelocities[joint as JointName].add(
@@ -231,7 +231,7 @@ export class FrameBody<JointName extends string> {
     this.updateGeometry();
   }
 
-  update(secs: number) {
+  public update(secs: number) {
     this.applyJointForces(this.getJointForces(), secs);
   }
 }

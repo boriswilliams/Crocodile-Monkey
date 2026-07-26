@@ -11,8 +11,8 @@ type Controls = {
 
 export class KeyboardController implements Controller {
   
-  controls: Controls;
-  movement: Movement;
+  private controls: Controls;
+  public movement: Movement;
   
   constructor() {
     this.controls = {
@@ -51,7 +51,7 @@ export class KeyboardController implements Controller {
     });
   }
 
-  update() {
+  public update() {
     this.movement.longitudinal = this.controls.forwards - this.controls.back   as -1 | 0 | 1;
     this.movement.sideways     = this.controls.right    - this.controls.left   as -1 | 0 | 1;
     this.movement.vertical     = this.controls.jump     - this.controls.crouch as -1 | 0 | 1;

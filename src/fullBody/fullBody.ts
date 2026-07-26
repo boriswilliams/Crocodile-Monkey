@@ -45,7 +45,7 @@ export class FullBody<JointName extends string> extends FrameBody<string> {
     scene.add(triangleMesh);
   }
 
-  updateGeometry() {
+  protected updateGeometry() {
     super.updateGeometry();
 
     updateTriangleGeometry(

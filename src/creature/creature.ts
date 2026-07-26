@@ -17,17 +17,17 @@ export abstract class Creature<
   Extremity extends JointName
 > extends FrameBody<JointName> {
 
-  jointPairs: Record<Extremity, JointName>;
-  heightPreference: number;
+  private jointPairs: Record<Extremity, JointName>;
+  private heightPreference: number;
 
-  radiansPanel: Stats.Panel;
-  extremityPanels: Record<Extremity, Stats.Panel>;
-  reachersPanel: Stats.Panel;
+  private radiansPanel: Stats.Panel;
+  private extremityPanels: Record<Extremity, Stats.Panel>;
+  private reachersPanel: Stats.Panel;
 
-  initDirection: Vector3Like;
+  private initDirection: Vector3Like;
 
-  controller: Controller;
-  jointActions: Record<JointName, JointAction>;
+  private controller: Controller;
+  private jointActions: Record<JointName, JointAction>;
 
   constructor(
     scene: Scene,
@@ -72,7 +72,7 @@ export abstract class Creature<
       this.jointActions[joint] = 'push';
   }
 
-  addPassiveForces(jointForces: Record<JointName, Vector3>): void {
+  private addPassiveForces(jointForces: Record<JointName, Vector3>): void {
 
     // Overall negation
 
@@ -163,7 +163,7 @@ export abstract class Creature<
       jointForces[joint].add(forceApplied.clone().multiplyScalar(this.masses[joint]));
   }
 
-  addActiveForces(jointForces: Record<JointName, Vector3>): void {
+  private addActiveForces(jointForces: Record<JointName, Vector3>): void {
 
     const applyativeForce = (joint: Extremity, vector: Vector3Like) => {
       jointForces[joint].add(vector);
@@ -277,7 +277,7 @@ export abstract class Creature<
     }
   }
 
-  update(secs: number) {
+  public update(secs: number) {
 
     const jointForces = this.getJointForces();
 
@@ -287,5 +287,5 @@ export abstract class Creature<
     this.applyJointForces(jointForces, secs);
   }
 
-  abstract getDirection(): Vector3;
+  protected abstract getDirection(): Vector3;
 }

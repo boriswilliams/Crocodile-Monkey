@@ -43,7 +43,7 @@ export class Lizard extends Creature<JointName, keyof typeof jointPairs> {
     );
   }
 
-  getDirection() {
+  protected getDirection() {
     return new Vector3().subVectors(this.jointPositions.thoracic, this.jointPositions.lumbar).normalize();
   }
 }
