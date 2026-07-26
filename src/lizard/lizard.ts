@@ -12,9 +12,8 @@ import {
 import Stats from 'stats.js';
 
 import { getControls, type Movement } from './controls';
-import { ALIGNERS, BONES, BOX, JOINTS, MASSES, MUSCLES, type JointName } from './structure';
-import { applyLengthConstraint, calculateLengths, updateGeometry, updateLineGeometry, updateVertexGeometry } from './utils';
-import { isCloseToAnyBone } from './skin';
+import { BONES, JOINTS, MASSES, type JointName } from './structure';
+import { applyLengthConstraint, calculateLengths, updateLineGeometry, updateVertexGeometry } from './utils';
 
 const DAMPING = 2/3;
 const DRAG = 1/50;
@@ -22,22 +21,14 @@ const G = 1/12;
 const FRICTION = 1/1;
 
 const BONE_STIFFNESS = 80;
-const MUSCLE_STIFFNESS = 25;
-const ALIGNER_STIFFNESS = 3;
 
 const SKIN_THICKNESS = 0.01;
 const HEIGHT_PREFERENCE = 0.05;
-
-const RUN_SPEED = 0.2;
 
 // Materials
 
 const jointMaterial = new PointsMaterial({ color: 0xee1111, size: 0.05 });
 const boneMaterial = new LineBasicMaterial({ color: 0x00ee00 });
-const muscleMaterial = new LineBasicMaterial({ color: 0x2222ee });
-const alignerMaterial = new LineBasicMaterial({ color: 0x999999 });
-const skinPointMaterial = new PointsMaterial({ color: 0x11ee11, size: 0.01 });
-const skinLineMaterial = new LineBasicMaterial({ color: 0x55dd11 });
 const centerMaterial = new PointsMaterial({ color: 0xeeee11, size: 0.15 });
 
 // Lizard
@@ -67,10 +58,6 @@ export class Lizard {
 
   jointGeometry: BufferGeometry;
   boneGeometry: BufferGeometry;
-  muscleGeometry: BufferGeometry;
-  alignerGeometry: BufferGeometry;
-  skinPointGeometry: BufferGeometry;
-  skinLineGeometry: BufferGeometry;
   centerGeometry: BufferGeometry;
 
   totalMass: number;
@@ -80,13 +67,8 @@ export class Lizard {
 
   jointPositions: Record<JointName, Vector3>;
   jointVelocities: Record<JointName, Vector3>;
-
-  skinPositions: Record<number, Record<number, Record<number, Vector3Like>>>;
-  skinJoints: Record<number, Record<number, Record<number, Vector3Like[]>>>;
   
   boneLengths: Record<JointName, Partial<Record<JointName, number>>>;
-  muscleLengths: Record<JointName, Partial<Record<JointName, number>>>;
-  alignerLengths: Record<JointName, Partial<Record<JointName, number>>>;
 
   movement: Movement;
   jointActions: Record<JointName, 'reach' | 'push' | 'passive' | 'none'>;
@@ -124,77 +106,10 @@ export class Lizard {
     boneLines.frustumCulled = false;
     scene.add(boneLines);
     
-    this.muscleGeometry = new BufferGeometry();
-    const muscleLines = new LineSegments(this.muscleGeometry, muscleMaterial);
-    muscleLines.frustumCulled = false;
-    scene.add(muscleLines);
-    
-    this.alignerGeometry = new BufferGeometry();
-    const alignerLines = new LineSegments(this.alignerGeometry, alignerMaterial);
-    alignerLines.frustumCulled = false;
-    scene.add(alignerLines);
-    
-    this.skinPointGeometry = new BufferGeometry();
-    const skinPoints = new Points(this.skinPointGeometry, skinPointMaterial);
-    skinPoints.frustumCulled = false;
-    scene.add(skinPoints);
-    
-    this.skinLineGeometry = new BufferGeometry();
-    const skinLines = new LineSegments(this.skinLineGeometry, skinLineMaterial);
-    skinLines.frustumCulled = false;
-    scene.add(skinLines);
-    
     this.centerGeometry = new BufferGeometry();
     const centerPoints = new Points(this.centerGeometry, centerMaterial);
     centerPoints.frustumCulled = false;
     scene.add(centerPoints);
-
-    //========//
-    //  Skin  //
-    //========//
-
-    const SKIN_FIDELITY = 20;
-
-    this.skinPositions = {};
-    this.skinJoints = {};
-
-    for (let x = 0; x <= SKIN_FIDELITY * (BOX.x[1] - BOX.x[0]); x++) {
-      
-      this.skinPositions[x] = {};
-      this.skinJoints[x] = {};
-      
-      for (let y = 0; y <= SKIN_FIDELITY * (BOX.y[1] - BOX.y[0]); y++) {
-        
-        this.skinPositions[x][y] = {};
-        this.skinJoints[x][y] = {};
-        
-        for (let z = 0; z <= SKIN_FIDELITY * (BOX.z[1] - BOX.z[0]); z++) {
-          
-          this.skinJoints[x][y][z] = [] as Vector3Like[];
-
-          const vector = {
-            x: Number(x) / SKIN_FIDELITY + BOX.x[0],
-            y: Number(y) / SKIN_FIDELITY + BOX.y[0],
-            z: Number(z) / SKIN_FIDELITY + BOX.z[0]
-          };
-
-          if (isCloseToAnyBone(vector, 0.025)) {
-            
-            this.skinPositions[x][y][z] = vector;
-            
-            for (let X = Math.max(x-1, 0); X <= Math.min(x+1, SKIN_FIDELITY * (BOX.x[1] - BOX.x[0])); X++) {
-              for (let Y = Math.max(y-1, 0); Y <= Math.min(y+1, SKIN_FIDELITY * (BOX.y[1] - BOX.y[0])); Y++) {
-                for (let Z = Math.max(z-1, 0); Z <= Math.min(z+1, SKIN_FIDELITY * (BOX.z[1] - BOX.z[0])); Z++) {
-                  if (this.skinPositions?.[X]?.[Y]?.[Z] !== undefined) {
-                    this.skinJoints[x][y][z].push({ x: X, y: Y, z: Z });
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
     
     //===========//
     //  Physics  //
@@ -230,8 +145,6 @@ export class Lizard {
     // Constraints
 
     this.boneLengths = calculateLengths(BONES, this.jointPositions);
-    this.muscleLengths = calculateLengths(MUSCLES, this.jointPositions);
-    this.alignerLengths = calculateLengths(ALIGNERS, this.jointPositions);
 
     // Controls
 
@@ -471,8 +384,6 @@ export class Lizard {
     // Length constraints
 
     applyLengthConstraint(this.boneLengths, this.jointPositions, BONE_STIFFNESS, jointForces);
-    applyLengthConstraint(this.muscleLengths, this.jointPositions, MUSCLE_STIFFNESS, jointForces);
-    applyLengthConstraint(this.alignerLengths, this.jointPositions, ALIGNER_STIFFNESS, jointForces);
 
     // Gravity
 
@@ -557,43 +468,6 @@ export class Lizard {
 
     updateVertexGeometry(          this.jointGeometry, this.jointPositions);
     updateLineGeometry(BONES,       this.boneGeometry, this.jointPositions);
-    updateLineGeometry(MUSCLES,   this.muscleGeometry, this.jointPositions);
-    updateLineGeometry(ALIGNERS, this.alignerGeometry, this.jointPositions);
-    updateGeometry(
-      this.skinPointGeometry,
-      Object
-        .values(this.skinPositions)
-        .flatMap(
-          plane => Object.values(plane).flatMap(
-            line => Object.values(line).flatMap(
-              vertex => [vertex.x, vertex.y, vertex.z]
-            )
-          )
-        ),
-      3
-    );
-    updateGeometry(
-      this.skinLineGeometry,
-      Object
-        .entries(this.skinJoints)
-        .flatMap(
-          ([x, plane]) => Object
-            .entries(plane)
-            .flatMap(
-              ([y, line]) => Object
-                .entries(line)
-                .flatMap(
-                  ([z, vertecies]) => vertecies.flatMap(
-                    other => [
-                      this.skinPositions[x as any][y as any][z as any]!.x, this.skinPositions[x as any][y as any][z as any]!.y, this.skinPositions[x as any][y as any][z as any]!.z,
-                      this.skinPositions[other.x][other.y][other.z]!.x, this.skinPositions[other.x][other.y][other.z]!.y, this.skinPositions[other.x][other.y][other.z]!.z
-                    ]
-                  )
-                )
-            )
-        ),
-      3
-    );
     updateVertexGeometry(         this.centerGeometry, { center });
   }
 
