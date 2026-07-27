@@ -8,6 +8,7 @@ import Stats from 'stats.js';
 
 import { calcXZangle } from '../vectors';
 import type { Controller } from '../controllers';
+import type { ColorKey } from '../entities/types';
 
 import { PassiveCreature } from './passiveCreature';
 
@@ -37,6 +38,7 @@ export abstract class ActiveCreature<
     triangles: [number, number, number][],
     heightPreference: number,
     jointPairs: Record<Extremity, JointName>,
+    skinColour: ColorKey,
     controller: Controller
   ) {
 
@@ -52,7 +54,7 @@ export abstract class ActiveCreature<
       triangles,
       heightPreference,
       jointPairs,
-      0x00aaff
+      skinColour
     );
 
     // Stats

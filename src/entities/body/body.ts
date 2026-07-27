@@ -12,8 +12,8 @@ import { Frame } from '../frame';
 import { updateTriangleGeometry } from './utils';
 
 const BONE_STIFFNESS = 80;
-const FLESH_STIFFNESS = 100;
-const FLESH_MASS = 0.01;
+const FLESH_STIFFNESS = 50;
+const FLESH_MASS = 0.02;
 
 type Constraint<K extends string> = { from: K, to: K, stiffness: number, color?: ColorKey };
 

@@ -42,6 +42,7 @@ export class Lizard extends ActiveCreature<JointName, keyof typeof jointPairs> {
       TRIANGLES,
       HEIGHT_PREFERENCE,
       jointPairs,
+      0x006000,
       controller
     );
   }
