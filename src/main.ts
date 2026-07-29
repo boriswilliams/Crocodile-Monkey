@@ -11,11 +11,12 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import './style.css';
 
-import { Gravity, PhysicsEngine } from './physics';
+import { Collisions, Gravity, PhysicsEngine } from './physics';
 import { PhysicsBody } from './body/physicsBody';
 import { Triangle } from './body/triangle';
 import { Block } from './body/block/block';
 import { AirResistance } from './physics/forces/airResistance';
+import { Point } from './body/point';
 
 // Stats
 
@@ -50,23 +51,37 @@ scene.add(gridHelper);
 const physicsEngine = new PhysicsEngine();
 
 const gravity = new Gravity(physicsEngine, 9.8);
-const airResistance = new AirResistance(physicsEngine, 5);
+const airResistance = new AirResistance(physicsEngine, 20);
+const collisions = new Collisions(physicsEngine);
 
-const triangle = new Triangle(
+const physicsBodies: PhysicsBody[] = [];
+
+physicsBodies.push(new Triangle(
+  physicsEngine,
+  scene,
+  { x: -0.2, y: 2, z: -0.1 },
+  gravity,
+  airResistance,
+  collisions
+));
+
+physicsBodies.push(new Block(
   physicsEngine,
   scene,
   { x: 0, y: 0, z: 0 },
   gravity,
-  airResistance
-);
+  airResistance,
+  collisions
+));
 
-const block = new Block(
+physicsBodies.push(new Point(
   physicsEngine,
   scene,
-  { x: 0, y: 0, z: 0 },
+  { x: 0.5, y: 2, z: 0.5 },
   gravity,
-  airResistance
-);
+  airResistance,
+  collisions
+));
 
 // Animate
 
@@ -92,10 +107,8 @@ function animate(): void {
   accumulator += frameTime;
 
   while (accumulator >= PHYSICS_TIMESTEP) {
-    // entities.forEach(body => body.update(PHYSICS_TIMESTEP));
     physicsEngine.update(PHYSICS_TIMESTEP);
-    triangle.update();
-    block.update();
+    physicsBodies.forEach(body => body.update());
     accumulator -= PHYSICS_TIMESTEP;
   }
 

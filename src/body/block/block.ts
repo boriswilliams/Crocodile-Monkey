@@ -1,7 +1,7 @@
 import { Vector3, type Scene, type Vector3Like } from 'three';
 
 import { LineCollection, MeshCollection, PointCollection } from '../../graphics';
-import type { AirResistance, Gravity, PhysicsEngine } from '../../physics';
+import type { AirResistance, Collisions, Gravity, PhysicsEngine } from '../../physics';
 
 import { PhysicsBody } from '../physicsBody';
 
@@ -14,12 +14,13 @@ export class Block extends PhysicsBody {
     scene: Scene,
     position: Vector3Like,
     gravity: Gravity,
-    airResistance: AirResistance
+    airResistance: AirResistance,
+    collisions: Collisions
   ) {
 
     const indexes = new Map();
 
-    const masses = Array(8).fill(0.0001);
+    const masses = Array(8).fill(1_000);
 
     const vectors = Object.entries(JOINTS).map(([k, [x, y, z]], i) => {
       indexes.set(k, i);
@@ -57,6 +58,7 @@ export class Block extends PhysicsBody {
     ));
 
     airResistance.apply(this);
-    gravity.apply(this, masses);
+    gravity.apply(this, Array(8).fill(0));
+    collisions.apply(this, vectors, triangles);
   }
 }

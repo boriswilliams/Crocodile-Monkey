@@ -23,7 +23,7 @@ export class MeshCollection extends GraphicsCollection {
 
     const mesh = new Mesh(
       this.getGeometry(),
-      new MeshBasicMaterial({ color, wireframe: false, side: 2 })
+      new MeshBasicMaterial({ color, wireframe: false, side: 1 })
     );
     
     mesh.frustumCulled = false;

@@ -1,36 +1,77 @@
+import { Triangle, Vector3 } from 'three';
+
 import { Force } from './force';
 
 import type { PhysicsCollection } from '../physicsCollection';
 import type { PhysicsBody } from '../../body/physicsBody';
 
-export class Gravity extends Force {
+const BUFFER = 0.01;
+const C = 50;
 
-  private G: number;
+export class Collisions extends Force {
 
-  private masses: Map<string, number[]>;
+  private positions: Map<string, Vector3[]>;
+  private triangles: Map<string, [number, number, number][] | undefined>;
 
-  constructor(physicsCollection: PhysicsCollection, G: number) {
+  constructor(physicsCollection: PhysicsCollection) {
 
     super(physicsCollection);
 
-    this.G = G;
-
-    this.masses = new Map();
+    this.positions = new Map();
+    this.triangles = new Map();
   }
   
-  public apply(body: PhysicsBody, masses: number[]): void {
+  public apply(body: PhysicsBody, positions: Vector3[], triangles?: [number, number, number][]): void {
 
-    this.masses.set(this.add(body), masses);
+    this.positions.set(this.add(body), positions);
+    this.triangles.set(this.add(body), triangles);
   }
 
   run(): void {
     
-    for (const { key, forces } of this.getAll()) {
+    for (const { key: tkey, forces: tforces } of this.getAll()) {
 
-      const masses = this.masses.get(key)!;
-      
-      for (let i = 0; i < forces.length; i++)
-        forces[i].add({ x: 0, y: -this.G * masses[i], z: 0 });
+      const triangles = this.triangles.get(tkey);
+      if (triangles) {
+
+        for (const { key: pkey, forces: pforces } of this.getAll()) {
+
+          const positions = this.positions.get(pkey)!;
+
+          for (let t = 0; t < triangles.length; t++) {
+            const tvis = triangles[t];
+            const [a, b, c] = tvis.map(vertex => this.positions.get(tkey)![vertex]);
+            const triangle = new Triangle(b, a, c);
+            const normal = new Vector3();
+            triangle.getNormal(normal);
+            
+            for (let p = 0; p < positions.length; p++) {
+
+              if (tkey === pkey && tvis.includes(p)) continue;
+
+              const v = positions[p];
+
+              const toPoint = new Vector3().subVectors(v, a);
+              const distance = toPoint.dot(normal);
+              if (distance < -BUFFER || distance > BUFFER) continue;
+
+              const projectedPoint = new Vector3().copy(v).addScaledVector(normal, -distance);
+
+              const closestPoint = new Vector3();
+              triangle.closestPointToPoint(projectedPoint, closestPoint);
+
+              if (projectedPoint.distanceTo(closestPoint) > BUFFER) continue
+
+              const force = normal.multiplyScalar((distance + BUFFER) / (BUFFER + BUFFER)).multiplyScalar(C);
+
+              pforces[p].add(force);
+              
+              force.divideScalar(3);
+              triangles[t].map(v => tforces![v]).forEach(v => v.sub(force));
+            }
+          }
+        }
+      }
     }
   }
 }
