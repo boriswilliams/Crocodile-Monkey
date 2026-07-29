@@ -8,15 +8,9 @@ import {
 import type { ColorKey } from '../entities/types';
 
 import { GeometryCollection } from './geometryCollection';
-import type { GraphicsCollection } from './graphicsCollection';
+import { GraphicsCollection } from './graphicsCollection';
 
-export class MeshCollection implements GraphicsCollection {
-
-  private geometryCollection: GeometryCollection;
-  private array: Float32Array;
-  private triangles: [number, number, number][];
-
-  public vectors: Vector3[];
+export class MeshCollection extends GraphicsCollection {
 
   constructor(
     vectors: Vector3[],
@@ -25,34 +19,14 @@ export class MeshCollection implements GraphicsCollection {
     color: ColorKey
   ) {
 
-    this.geometryCollection = new GeometryCollection(vectors);
-    this.array = this.geometryCollection.array;
-    this.vectors = this.geometryCollection.vectors;
-
-    this.triangles = triangles;
+    super(new GeometryCollection(vectors, triangles.flat()), vectors);
 
     const mesh = new Mesh(
-      this.geometryCollection.geometry,
+      this.getGeometry(),
       new MeshBasicMaterial({ color, wireframe: false, side: 2 })
     );
     
     mesh.frustumCulled = false;
     scene.add(mesh);
-  }
-
-  update(): void {
-    this.triangles.forEach(([i, j, k], x) => {
-      this.array[9*x+0] = this.vectors[i].x;
-      this.array[9*x+1] = this.vectors[i].y;
-      this.array[9*x+2] = this.vectors[i].z;
-      this.array[9*x+3] = this.vectors[j].x;
-      this.array[9*x+4] = this.vectors[j].y;
-      this.array[9*x+5] = this.vectors[j].z;
-      this.array[9*x+6] = this.vectors[k].x;
-      this.array[9*x+7] = this.vectors[k].y;
-      this.array[9*x+8] = this.vectors[k].z;
-    });
-    
-    this.geometryCollection.update();
   }
 }

@@ -1,6 +1,6 @@
 import { Vector3, type Scene, type Vector3Like } from 'three';
 
-import { MeshCollection, PointCollection } from '../graphics';
+import { LineCollection, MeshCollection, PointCollection } from '../graphics';
 import type { Gravity, PhysicsEngine } from '../physics';
 
 import { PhysicsBody } from './physicsBody';
@@ -17,6 +17,7 @@ export class Triangle extends PhysicsBody {
     const vectors = [{ x: 1, y: 0, z: 1 }, { x: 2, y: 0, z: 1 }, { x: 1, y: 0, z: 2 }].map(({ x, y, z }) => new Vector3(x, y, z).add(position));
     const masses = [1, 1, 1];
     const triangles: [number, number, number][] = [[0, 1, 2]];
+    const lines: [number, number][] = [[0, 1], [1, 2], [2, 0]];
 
     super(physics, vectors, masses);
 
@@ -24,13 +25,20 @@ export class Triangle extends PhysicsBody {
       vectors,
       triangles,
       scene,
-      0xffffff
+      0x0000ff
+    ));
+
+    this.addGraphics(new LineCollection(
+      vectors,
+      lines,
+      scene,
+      0x00ff00
     ));
 
     this.addGraphics(new PointCollection(
       vectors,
       scene,
-      0x00ff00
+      0xff0000
     ));
 
     gravity.apply(this, masses);

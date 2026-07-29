@@ -8,14 +8,9 @@ import {
 import type { ColorKey } from '../entities/types';
 
 import { GeometryCollection } from './geometryCollection';
-import type { GraphicsCollection } from './graphicsCollection';
+import { GraphicsCollection } from './graphicsCollection';
 
-export class PointCollection implements GraphicsCollection {
-
-  private geometryCollection: GeometryCollection;
-  private array: Float32Array;
-  
-  public vectors: Vector3[];
+export class PointCollection extends GraphicsCollection {
 
   constructor(
     vectors: Vector3[],
@@ -23,26 +18,14 @@ export class PointCollection implements GraphicsCollection {
     color: ColorKey
   ) {
 
-    this.geometryCollection = new GeometryCollection(vectors);
-    this.array = this.geometryCollection.array;
-    this.vectors = this.geometryCollection.vectors;
+    super(new GeometryCollection(vectors, Array.from(vectors, (_, i) => i)), vectors);
 
     const jointPoints = new Points(
-      this.geometryCollection.geometry,
+      this.getGeometry(),
       new PointsMaterial({ color, size: 0.01 })
     );
     
     jointPoints.frustumCulled = false;
     scene.add(jointPoints);
-  }
-
-  update(): void {
-    this.vectors.forEach(({ x, y, z}, i) => {
-      this.array[3*i+0] = x;
-      this.array[3*i+1] = y;
-      this.array[3*i+2] = z;
-    });
-    
-    this.geometryCollection.update();
   }
 }

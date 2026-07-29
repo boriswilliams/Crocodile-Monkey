@@ -1,8 +1,23 @@
-import type { Vector3 } from "three";
+import type { BufferGeometry, Vector3 } from 'three';
 
-export interface GraphicsCollection {
+import type { GeometryCollection } from './geometryCollection';
+
+export abstract class GraphicsCollection {
+
+  private geometryCollection: GeometryCollection;
   
-  vectors: Vector3[];
+  protected vectors: Vector3[];
 
-  update(): void
+  constructor(geometry: GeometryCollection, vectors: Vector3[]) {
+    this.geometryCollection = geometry;
+    this.vectors = vectors;
+  }
+
+  protected getGeometry(): BufferGeometry {
+    return this.geometryCollection.geometry;
+  }
+
+  public update(): void {
+    this.geometryCollection.update();
+  }
 }

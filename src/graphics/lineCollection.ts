@@ -8,15 +8,9 @@ import {
 import type { ColorKey } from '../entities/types';
 
 import { GeometryCollection } from './geometryCollection';
-import type { GraphicsCollection } from './graphicsCollection';
+import { GraphicsCollection } from './graphicsCollection';
 
-export class LineCollection implements GraphicsCollection {
-
-  private geometryCollection: GeometryCollection;
-  private array: Float32Array;
-  private lines: [number, number][];
-
-  public vectors: Vector3[];
+export class LineCollection extends GraphicsCollection {
 
   constructor(
     vectors: Vector3[],
@@ -25,31 +19,14 @@ export class LineCollection implements GraphicsCollection {
     color: ColorKey
   ) {
 
-    this.geometryCollection = new GeometryCollection(vectors);
-    this.array = this.geometryCollection.array;
-    this.vectors = this.geometryCollection.vectors;
-
-    this.lines = lines;
+    super(new GeometryCollection(vectors, lines.flat()), vectors);
 
     const lineSegments = new LineSegments(
-      this.geometryCollection.geometry,
+      this.getGeometry(),
       new LineBasicMaterial({ color })
     );
     
     lineSegments.frustumCulled = false;
     scene.add(lineSegments);
-  }
-
-  update(): void {
-    this.lines.forEach(([i, j], x) => {
-      this.array[6*x+0] = this.vectors[i].x;
-      this.array[6*x+1] = this.vectors[i].y;
-      this.array[6*x+2] = this.vectors[i].z;
-      this.array[6*x+3] = this.vectors[j].x;
-      this.array[6*x+4] = this.vectors[j].y;
-      this.array[6*x+5] = this.vectors[j].z;
-    });
-    
-    this.geometryCollection.update();
   }
 }

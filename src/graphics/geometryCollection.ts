@@ -13,9 +13,7 @@ export class GeometryCollection {
   public geometry: BufferGeometry;
   public vectors: Vector3[];
 
-  constructor(
-    vectors: Vector3[]
-  ) {
+  constructor(vectors: Vector3[], indices: number[]) {
 
     this.array = new Float32Array(vectors.length * 3);
 
@@ -24,11 +22,17 @@ export class GeometryCollection {
 
     this.geometry = new BufferGeometry();
     this.geometry.setAttribute('position', this.bufferAttribute);
+    this.geometry.setIndex(indices);
 
     this.vectors = vectors;
   }
 
   update(): void {
+    this.vectors.forEach((v, i) => {
+      this.array[i * 3 + 0] = v.x;
+      this.array[i * 3 + 1] = v.y;
+      this.array[i * 3 + 2] = v.z;
+    });
     this.bufferAttribute.needsUpdate = true;
   }
 }
