@@ -19,7 +19,7 @@ export class Block extends PhysicsBody {
 
     const indexes = new Map();
 
-    const masses = [1, 1, 1, 1, 1, 1, 1, 1];
+    const masses = Array(8).fill(0.0001);
 
     const vectors = Object.entries(JOINTS).map(([k, [x, y, z]], i) => {
       indexes.set(k, i);

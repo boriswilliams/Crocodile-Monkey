@@ -15,10 +15,10 @@ export class Triangle extends PhysicsBody {
     airResistance: AirResistance
   ) {
 
-    const vectors = [{ x: 1, y: 0, z: 1 }, { x: 2, y: 0, z: 1 }, { x: 1, y: 0, z: 2 }].map(({ x, y, z }) => new Vector3(x, y, z).add(position));
-    const masses = [1, 1, 1];
-    const triangles: [number, number, number][] = [[0, 1, 2]];
-    const lines: [number, number][] = [[0, 1], [1, 2], [2, 0]];
+    const vectors = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }].map(({ x, y, z }) => new Vector3(x, y, z).add(position));
+    const masses = Array(4).fill(0.001);
+    const triangles: [number, number, number][] = [[0, 2, 1], [0, 1, 3], [0, 3, 2], [3, 1, 2]];
+    const lines: [number, number][] = [[0, 1], [1, 2], [2, 0], [3, 1], [3, 2], [3, 0]];
 
     super(physics, vectors, masses);
 
