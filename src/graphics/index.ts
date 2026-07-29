@@ -1,4 +1,4 @@
-export { type GeometryCollection } from './geometryCollection';
+export { type GraphicsCollection } from './graphicsCollection';
 export {         PointCollection } from    './pointCollection';
 export {          LineCollection } from     './lineCollection';
-export {      TriangleCollection } from './triangleCollection';
+export {          MeshCollection } from './meshCollection';

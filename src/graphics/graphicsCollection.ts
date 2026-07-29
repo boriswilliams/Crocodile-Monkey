@@ -1,6 +1,6 @@
 import type { Vector3 } from "three";
 
-export interface GeometryCollection {
+export interface GraphicsCollection {
   
   vectors: Vector3[];
 

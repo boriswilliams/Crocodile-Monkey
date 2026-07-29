@@ -8,12 +8,12 @@ import {
 
 import type { ColorKey } from '../entities/types';
 
-import { BaseGeometryCollection } from './baseGeometryCollection';
-import type { GeometryCollection } from './geometryCollection';
+import { GeometryCollection } from './geometryCollection';
+import type { GraphicsCollection } from './graphicsCollection';
 
-export class LineCollection implements GeometryCollection {
+export class LineCollection implements GraphicsCollection {
 
-  private geometryCollection: BaseGeometryCollection;
+  private geometryCollection: GeometryCollection;
   private array: Float32Array;
   private lines: [number, number][];
 
@@ -27,7 +27,7 @@ export class LineCollection implements GeometryCollection {
     color: ColorKey
   ) {
 
-    this.geometryCollection = new BaseGeometryCollection(vectors, position);
+    this.geometryCollection = new GeometryCollection(vectors, position);
     this.array = this.geometryCollection.array;
     this.vectors = this.geometryCollection.vectors;
 

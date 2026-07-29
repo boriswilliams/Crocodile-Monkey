@@ -6,7 +6,7 @@ import {
   type Vector3Like
 } from 'three';
 
-export class BaseGeometryCollection {
+export class GeometryCollection {
 
   private bufferAttribute: BufferAttribute;
 
