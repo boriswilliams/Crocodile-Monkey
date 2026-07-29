@@ -8,10 +8,10 @@ export class PhysicsCollection {
 
   protected targets: Set<string>;
 
-  public masses: Map<string, number[]>;
+  protected masses: Map<string, number[]>;
   public forceVectors: Map<string, Vector3[]>;
   public velocities: Map<string, Vector3[]>;
-  public positions: Map<string, Vector3[]>;
+  protected positions: Map<string, Vector3[]>;
 
   constructor() {
 

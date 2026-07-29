@@ -2,8 +2,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   DynamicDrawUsage,
-  Vector3,
-  type Vector3Like
+  Vector3
 } from 'three';
 
 export class GeometryCollection {
@@ -15,8 +14,7 @@ export class GeometryCollection {
   public vectors: Vector3[];
 
   constructor(
-    vectors: Vector3Like[],
-    position: Vector3Like
+    vectors: Vector3[]
   ) {
 
     this.array = new Float32Array(vectors.length * 3);
@@ -27,7 +25,7 @@ export class GeometryCollection {
     this.geometry = new BufferGeometry();
     this.geometry.setAttribute('position', this.bufferAttribute);
 
-    this.vectors = vectors.map(vector => new Vector3().copy(vector).add(position));
+    this.vectors = vectors;
   }
 
   update(): void {

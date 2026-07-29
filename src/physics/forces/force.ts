@@ -1,3 +1,7 @@
+import type { Vector3 } from 'three';
+
+import type { PhysicsBody } from '../../body/physicsBody';
+
 import { PhysicsCollection } from '../physicsCollection';
 
 export abstract class Force {
@@ -14,15 +18,20 @@ export abstract class Force {
     this.targets = new Set();
   }
 
-  protected add(key: string): void {
+  protected add(body: PhysicsBody): string {
 
+    const key = body.getPhysicsKey();
     this.targets.add(key);
+    return key;
   }
 
-  protected *getAll(): Generator<string, void, void> {
+  protected *getAll(): Generator<{ key: string, forces: Vector3[] }, void, void> {
     
-    for (const target of this.targets)
-      yield target;
+    for (const key of this.targets)
+      yield {
+        key,
+        forces: this.engine.forceVectors.get(key)!
+      };
   }
 
   public abstract apply(...args: any[]): void;

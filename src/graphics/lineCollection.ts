@@ -2,8 +2,7 @@ import {
   LineBasicMaterial,
   LineSegments,
   Scene,
-  Vector3,
-  type Vector3Like
+  Vector3
 } from 'three';
 
 import type { ColorKey } from '../entities/types';
@@ -20,14 +19,13 @@ export class LineCollection implements GraphicsCollection {
   public vectors: Vector3[];
 
   constructor(
-    vectors: Vector3Like[],
-    position: Vector3Like,
+    vectors: Vector3[],
     lines: [number, number][],
     scene: Scene,
     color: ColorKey
   ) {
 
-    this.geometryCollection = new GeometryCollection(vectors, position);
+    this.geometryCollection = new GeometryCollection(vectors);
     this.array = this.geometryCollection.array;
     this.vectors = this.geometryCollection.vectors;
 
