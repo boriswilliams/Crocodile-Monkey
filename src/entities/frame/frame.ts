@@ -8,10 +8,10 @@ import type { ColorKey } from '../types';
 import { Entity } from '../entity';
 
 import { applyLengthConstraint } from './utils';
+import { Gravity } from '../../physics/forces';
 
 const DAMPING = 2/3;
 const DRAG = 1/50;
-const G = 1/12;
 const FRICTION = 1/1;
 
 type Connection<K extends string> = { from: K, to: K, stiffness: number, color?: ColorKey };
@@ -25,6 +25,8 @@ export class Frame<JointName extends string> extends Entity<JointName> {
   protected initCenter: Vector3Like;
 
   private constraints: Constraint<JointName>[];
+
+  private gravity: Gravity;
 
   constructor(
     scene: Scene,
@@ -59,6 +61,12 @@ export class Frame<JointName extends string> extends Entity<JointName> {
         length: this.pointPositions[from].distanceTo(this.pointPositions[to])
       })
     );
+
+    const sortedMasses = Object.entries(masses)
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([_, value]) => value as number);
+
+    this.gravity = new Gravity(sortedMasses);
   }
 
   protected avgVelocity(): Vector3 {
@@ -74,14 +82,6 @@ export class Frame<JointName extends string> extends Entity<JointName> {
   private addLengthForces(jointForces: Record<JointName, Vector3>): void {
 
     applyLengthConstraint(this.constraints, this.pointPositions, jointForces);
-  }
-
-  private addGravity(jointForces: Record<JointName, Vector3>): void {
-
-    for (const jointKey in this.pointPositions) {
-      const joint = jointKey as JointName;
-      jointForces[joint].add(new Vector3(0, -1, 0).multiplyScalar(this.masses[joint] * G));
-    }
   }
 
   private addBodyDamping(jointForces: Record<JointName, Vector3>): void {
@@ -139,7 +139,12 @@ export class Frame<JointName extends string> extends Entity<JointName> {
     const jointForces = super.getPointForces();
     
     this.addLengthForces(jointForces);
-    this.addGravity(jointForces);
+
+    const sortedForces = Object.entries(jointForces)
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([_, value]) => value as Vector3);
+    this.gravity.calculate(sortedForces);
+
     this.addBodyDamping(jointForces);
     this.addAirResistance(jointForces);
     this.addGroundNormalAndFriction(jointForces);

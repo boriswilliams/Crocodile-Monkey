@@ -11,10 +11,11 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import './style.css';
 
-import { Block } from './block';
-import { Lizard } from './lizard';
-import { KeyboardController } from './controllers';
-import type { Entity } from './entities/entity';
+import { Gravity, PhysicsEngine } from './physics';
+import { PhysicsBody } from './body/physicsBody';
+import { Triangle } from './body/triangle';
+import { Block } from './body/block/block';
+import { AirResistance } from './physics/forces/airResistance';
 
 // Stats
 
@@ -46,21 +47,26 @@ scene.add(gridHelper);
 
 // Bodies
 
-const entities: Entity<any>[] = [];
+const physicsEngine = new PhysicsEngine();
 
-entities.push(new Lizard(
-  scene,
-  stats,
-  { x: 0, y: 0, z: 0.1 },
-  new KeyboardController()
-));
+const gravity = new Gravity(physicsEngine, 9.8);
+const airResistance = new AirResistance(physicsEngine, 5);
 
-entities.push(new Block(
+const triangle = new Triangle(
+  physicsEngine,
   scene,
-  { x: 0, y: 0, z: -5 },
-  1,
-  1
-));
+  { x: 0, y: 0, z: 0 },
+  gravity,
+  airResistance
+);
+
+const block = new Block(
+  physicsEngine,
+  scene,
+  { x: 0, y: 0, z: 0 },
+  gravity,
+  airResistance
+);
 
 // Animate
 
@@ -86,7 +92,10 @@ function animate(): void {
   accumulator += frameTime;
 
   while (accumulator >= PHYSICS_TIMESTEP) {
-    entities.forEach(body => body.update(PHYSICS_TIMESTEP));
+    // entities.forEach(body => body.update(PHYSICS_TIMESTEP));
+    physicsEngine.update(PHYSICS_TIMESTEP);
+    triangle.update();
+    block.update();
     accumulator -= PHYSICS_TIMESTEP;
   }
 
