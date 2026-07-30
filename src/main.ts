@@ -11,7 +11,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import './style.css';
 
-import { Collisions, Gravity, PhysicsEngine, PhysicsPack } from './physics';
+import { Collisions, Constraints, Gravity, PhysicsEngine, PhysicsPack } from './physics';
 import { PhysicsBody } from './body/physicsBody';
 import { Triangle } from './body/triangle';
 import { Block } from './body/block/block';
@@ -53,10 +53,12 @@ const physicsEngine = new PhysicsEngine();
 const gravity = new Gravity(physicsEngine, 9.8);
 const airResistance = new AirResistance(physicsEngine, 20);
 const collisions = new Collisions(physicsEngine);
+const constraints = new Constraints(physicsEngine);
 
 const physicsPack = new PhysicsPack(
   airResistance,
   collisions,
+  constraints,
   gravity
 );
 

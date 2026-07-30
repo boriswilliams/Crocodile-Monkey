@@ -11,13 +11,17 @@ export class AppliedPhysicsBody extends PhysicsBody {
     vectors: Vector3[],
     masses: number[],
     physicsPack: PhysicsPack,
+    lines?: [number, number][],
+    strengths?: number[],
     triangles?: [number, number, number][],
   ) {
 
     super(physics, vectors, masses);
 
     physicsPack.airResistance.apply(this);
-    physicsPack.gravity.apply(this, masses);
     physicsPack.collisions.apply(this, vectors, triangles);
+    if (lines && strengths)
+      physicsPack.constraints.apply(this, vectors, strengths, lines);
+    physicsPack.gravity.apply(this, masses);
   }
 }

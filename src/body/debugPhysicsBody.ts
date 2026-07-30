@@ -14,10 +14,11 @@ export class DebugPhysicsBody extends AppliedPhysicsBody {
     masses: number[],
     physicsPack: PhysicsPack,
     lines: [number, number][],
+    strengths: number[],
     triangles: [number, number, number][],
   ) {
 
-    super(physics, vectors, masses, physicsPack, triangles);
+    super(physics, vectors, masses, physicsPack, lines, strengths, triangles);
 
     this.addGraphics(new MeshCollection(
       vectors,

@@ -5,8 +5,8 @@ import { Force } from './force';
 import type { PhysicsCollection } from '../physicsCollection';
 import type { PhysicsBody } from '../../body/physicsBody';
 
-const BUFFER = 0.05;
-const C = 1;
+const BUFFER = 0.01;
+const C = 25;
 
 export class Collisions extends Force {
 
@@ -23,8 +23,10 @@ export class Collisions extends Force {
   
   public apply(body: PhysicsBody, positions: Vector3[], triangles?: [number, number, number][]): void {
 
-    this.positions.set(this.add(body), positions);
-    this.triangles.set(this.add(body), triangles);
+    const key = this.add(body);
+
+    this.positions.set(key, positions);
+    this.triangles.set(key, triangles);
   }
 
   run(): void {

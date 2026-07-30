@@ -27,6 +27,6 @@ export class PhysicsBody {
   }
 
   update(): void {
-    this.graphicsCollections.forEach(geometry => geometry.update())
+    this.graphicsCollections.forEach(graphics => graphics.update());
   }
 }

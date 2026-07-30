@@ -15,7 +15,7 @@ export class Point extends AppliedPhysicsBody {
   ) {
 
     const vectors = [{ x: 0, y: 0, z: 0 }].map(({ x, y, z }) => new Vector3(x, y, z).add(position));
-    const masses = Array(1).fill(1);
+    const masses = Array(1).fill(0.5);
 
     super(physics, vectors, masses, physicsPack);
 

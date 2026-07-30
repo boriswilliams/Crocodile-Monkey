@@ -17,7 +17,7 @@ export class Block extends DebugPhysicsBody {
 
     const indexes = new Map();
 
-    const masses = Array(8).fill(0.01);
+    const masses = Array(8).fill(0.05);
 
     const vectors = Object.entries(JOINTS).map(([k, [x, y, z]], i) => {
       indexes.set(k, i);
@@ -32,6 +32,6 @@ export class Block extends DebugPhysicsBody {
         if (i != j)
           lines.push([i, j]);
 
-    super(physics, scene, vectors, masses, physicsPack, lines, triangles);
+    super(physics, scene, vectors, masses, physicsPack, lines, Array(lines.length).fill(10), triangles);
   }
 }
