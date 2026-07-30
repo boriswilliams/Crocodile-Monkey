@@ -32,6 +32,6 @@ export class Block extends DebugPhysicsBody {
         if (i != j)
           lines.push([i, j]);
 
-    super(physics, scene, vectors, masses, physicsPack, lines, Array(lines.length).fill(10), triangles);
+    super(physics, scene, vectors, masses, physicsPack, lines, Array(lines.length).fill(100), triangles);
   }
 }

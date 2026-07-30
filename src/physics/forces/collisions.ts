@@ -5,17 +5,20 @@ import { Force } from './force';
 import type { PhysicsCollection } from '../physicsCollection';
 import type { PhysicsBody } from '../../body/physicsBody';
 
-const BUFFER = 0.01;
-const C = 25;
-
 export class Collisions extends Force {
+
+  private buffer: number;
+  private strength: number;
 
   private positions: Map<string, Vector3[]>;
   private triangles: Map<string, [number, number, number][] | undefined>;
 
-  constructor(physicsCollection: PhysicsCollection) {
+  constructor(physicsCollection: PhysicsCollection, buffer: number, strength: number) {
 
     super(physicsCollection);
+
+    this.buffer = buffer;
+    this.strength = strength;
 
     this.positions = new Map();
     this.triangles = new Map();
@@ -55,16 +58,18 @@ export class Collisions extends Force {
 
               const toPoint = new Vector3().subVectors(v, a);
               const distance = toPoint.dot(normal);
-              if (distance < -BUFFER || distance > BUFFER) continue;
+              if (distance < -this.buffer || distance > this.buffer) continue;
 
               const projectedPoint = new Vector3().copy(v).addScaledVector(normal, -distance);
 
               const closestPoint = new Vector3();
               triangle.closestPointToPoint(projectedPoint, closestPoint);
 
-              if (projectedPoint.distanceTo(closestPoint) > BUFFER) continue
+              if (projectedPoint.distanceTo(closestPoint) > this.buffer) continue
 
-              const force = normal.multiplyScalar((distance + BUFFER) / (BUFFER + BUFFER)).multiplyScalar(C);
+              const force = normal
+                .multiplyScalar((distance + this.buffer) / (this.buffer + this.buffer))
+                .multiplyScalar(this.strength);
 
               pforces[p].add(force);
               

@@ -17,6 +17,7 @@ import { Triangle } from './body/triangle';
 import { Block } from './body/block/block';
 import { AirResistance } from './physics/forces/airResistance';
 import { Point } from './body/point';
+import { Terrain } from './body/terrain';
 
 // Stats
 
@@ -51,8 +52,8 @@ scene.add(gridHelper);
 const physicsEngine = new PhysicsEngine();
 
 const gravity = new Gravity(physicsEngine, 9.8);
-const airResistance = new AirResistance(physicsEngine, 20);
-const collisions = new Collisions(physicsEngine);
+const airResistance = new AirResistance(physicsEngine, 1);
+const collisions = new Collisions(physicsEngine, 0.01, 50);
 const constraints = new Constraints(physicsEngine);
 
 const physicsPack = new PhysicsPack(
@@ -64,6 +65,12 @@ const physicsPack = new PhysicsPack(
 
 const physicsBodies: PhysicsBody[] = [];
 
+physicsBodies.push(new Terrain(
+  physicsEngine,
+  scene,
+  collisions
+));
+
 physicsBodies.push(new Triangle(
   physicsEngine,
   scene,
@@ -74,7 +81,7 @@ physicsBodies.push(new Triangle(
 physicsBodies.push(new Block(
   physicsEngine,
   scene,
-  { x: 0, y: 0, z: 0 },
+  { x: 0, y: 0.01, z: 0 },
   physicsPack
 ));
 

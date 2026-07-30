@@ -26,7 +26,13 @@ export class AirResistance extends Force {
       const velocities = this.engine.velocities.get(key)!;
       
       for (let i = 0; i < forces.length; i++)
-        forces[i].sub(velocities[i].clone().multiplyScalar(velocities[i].length() * this.drag));
+        forces[i].sub(
+          velocities[i]
+            .clone()
+            .multiplyScalar(
+              velocities[i].length() * this.drag
+            )
+        );
     }
   }
 }

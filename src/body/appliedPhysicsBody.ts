@@ -13,7 +13,7 @@ export class AppliedPhysicsBody extends PhysicsBody {
     physicsPack: PhysicsPack,
     lines?: [number, number][],
     strengths?: number[],
-    triangles?: [number, number, number][],
+    triangles?: [number, number, number][]
   ) {
 
     super(physics, vectors, masses);
