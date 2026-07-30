@@ -33,6 +33,8 @@ export class Collisions extends Force {
   }
 
   run(): void {
+
+    if (this.strength === 0) return;
     
     for (const { key: tkey, forces: tforces } of this.getAll()) {
 
@@ -58,7 +60,7 @@ export class Collisions extends Force {
 
               const toPoint = new Vector3().subVectors(v, a);
               const distance = toPoint.dot(normal);
-              if (distance < -this.buffer || distance > this.buffer) continue;
+              if (distance < -this.buffer || this.buffer < distance) continue;
 
               const projectedPoint = new Vector3().copy(v).addScaledVector(normal, -distance);
 

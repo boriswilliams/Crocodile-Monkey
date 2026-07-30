@@ -21,18 +21,21 @@ export class AirResistance extends Force {
 
   run(): void {
     
+    if (this.drag === 0) return;
+
     for (const { key, forces } of this.getAll()) {
 
       const velocities = this.engine.velocities.get(key)!;
       
       for (let i = 0; i < forces.length; i++)
-        forces[i].sub(
-          velocities[i]
-            .clone()
-            .multiplyScalar(
-              velocities[i].length() * this.drag
-            )
-        );
+        if (velocities[i].length() > 0)
+          forces[i].sub(
+            velocities[i]
+              .clone()
+              .multiplyScalar(
+                velocities[i].length() * this.drag
+              )
+          );
     }
   }
 }

@@ -22,6 +22,7 @@ export class AppliedPhysicsBody extends PhysicsBody {
     physicsPack.collisions.apply(this, vectors, triangles);
     if (lines && strengths)
       physicsPack.constraints.apply(this, vectors, strengths, lines);
+    physicsPack.damping.apply(this, masses);
     physicsPack.gravity.apply(this, masses);
   }
 }

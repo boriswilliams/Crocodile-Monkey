@@ -12,10 +12,8 @@ export class PhysicsEngine extends PhysicsCollection {
         forces[i].set(0, 0, 0);
     }
 
-    for (const engine of this.forceEngines.values()) {
-
+    for (const engine of this.forceEngines.values())
       engine.run();
-    }
     
     for (const key of this.targets) {
 

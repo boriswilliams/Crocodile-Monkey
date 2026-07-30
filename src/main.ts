@@ -11,7 +11,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import './style.css';
 
-import { Collisions, Constraints, Gravity, PhysicsEngine, PhysicsPack } from './physics';
+import { Collisions, Constraints, Damping, Gravity, PhysicsEngine, PhysicsPack } from './physics';
 import { PhysicsBody } from './body/physicsBody';
 import { Triangle } from './body/triangle';
 import { Block } from './body/block/block';
@@ -52,14 +52,16 @@ scene.add(gridHelper);
 const physicsEngine = new PhysicsEngine();
 
 const gravity = new Gravity(physicsEngine, 9.8);
-const airResistance = new AirResistance(physicsEngine, 1);
-const collisions = new Collisions(physicsEngine, 0.01, 50);
+const airResistance = new AirResistance(physicsEngine, 1/5);
+const collisions = new Collisions(physicsEngine, 0.015, 100);
 const constraints = new Constraints(physicsEngine);
+const damping = new Damping(physicsEngine, 0);
 
 const physicsPack = new PhysicsPack(
   airResistance,
   collisions,
   constraints,
+  damping,
   gravity
 );
 
@@ -74,14 +76,14 @@ physicsBodies.push(new Terrain(
 physicsBodies.push(new Triangle(
   physicsEngine,
   scene,
-  { x: -0.2, y: 2, z: -0.1 },
+  { x: -0.4, y: 2, z: -0.2 },
   physicsPack
 ));
 
 physicsBodies.push(new Block(
   physicsEngine,
   scene,
-  { x: 0, y: 0.01, z: 0 },
+  { x: -0.2, y: 0.015, z: -0.1 },
   physicsPack
 ));
 
@@ -94,7 +96,8 @@ physicsBodies.push(new Point(
 
 // Animate
 
-const PHYSICS_TIMESTEP = 1 / 500; 
+const PHYSICS_TIMESTEP = 1 / 10_000; 
+const REALITY_TIMESTEP = 1 /  1_000;
 const MAX_DELTA = 0.25;
 
 let lastTime: number;
@@ -107,7 +110,7 @@ function animate(): void {
 
   const currentTime = performance.now();
 
-  let frameTime = (currentTime - lastTime) / 1000;
+  let frameTime = (currentTime - lastTime) / 1_000;
   lastTime = currentTime;
 
   if (frameTime > MAX_DELTA)
@@ -115,10 +118,10 @@ function animate(): void {
 
   accumulator += frameTime;
 
-  while (accumulator >= PHYSICS_TIMESTEP) {
+  while (accumulator >= REALITY_TIMESTEP) {
     physicsEngine.update(PHYSICS_TIMESTEP);
     physicsBodies.forEach(body => body.update());
-    accumulator -= PHYSICS_TIMESTEP;
+    accumulator -= REALITY_TIMESTEP;
   }
 
   renderer.render(scene, camera);

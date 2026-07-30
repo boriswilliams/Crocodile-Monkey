@@ -24,6 +24,8 @@ export class Gravity extends Force {
   }
 
   run(): void {
+
+    if (this.G === 0) return;
     
     for (const { key, forces } of this.getAll()) {
 

@@ -22,7 +22,7 @@ export class Terrain extends PhysicsBody {
       { x:  50, y: Y, z: -50 }
     ].map(({ x, y, z }) => new Vector3(x, y, z));
     const masses = Array(4).fill(1000000);
-    const triangles: [number, number, number][] = [[0, 2, 1], [0, 1, 3], [0, 3, 2], [3, 1, 2]];
+    const triangles: [number, number, number][] = [[0, 2, 1], [0, 3, 2]];
 
     super(physics, vectors, masses);
 
