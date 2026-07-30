@@ -1,26 +1,23 @@
 import { Vector3, type Scene, type Vector3Like } from 'three';
 
-import { LineCollection, MeshCollection, PointCollection } from '../../graphics';
-import type { AirResistance, Collisions, Gravity, PhysicsEngine } from '../../physics';
+import type { PhysicsEngine, PhysicsPack } from '../../physics';
 
-import { PhysicsBody } from '../physicsBody';
+import { DebugPhysicsBody } from '../debugPhysicsBody';
 
 import { JOINTS, TRIANGLES } from './structure';
 
-export class Block extends PhysicsBody {
+export class Block extends DebugPhysicsBody {
 
   constructor(
     physics: PhysicsEngine,
     scene: Scene,
     position: Vector3Like,
-    gravity: Gravity,
-    airResistance: AirResistance,
-    collisions: Collisions
+    physicsPack: PhysicsPack
   ) {
 
     const indexes = new Map();
 
-    const masses = Array(8).fill(1_000);
+    const masses = Array(8).fill(0.01);
 
     const vectors = Object.entries(JOINTS).map(([k, [x, y, z]], i) => {
       indexes.set(k, i);
@@ -35,30 +32,6 @@ export class Block extends PhysicsBody {
         if (i != j)
           lines.push([i, j]);
 
-    super(physics, vectors, masses);
-
-    this.addGraphics(new MeshCollection(
-      vectors,
-      triangles,
-      scene,
-      0x0000ff
-    ));
-
-    this.addGraphics(new LineCollection(
-      vectors,
-      lines,
-      scene,
-      0x00ff00
-    ));
-
-    this.addGraphics(new PointCollection(
-      vectors,
-      scene,
-      0xff0000
-    ));
-
-    airResistance.apply(this);
-    gravity.apply(this, Array(8).fill(0));
-    collisions.apply(this, vectors, triangles);
+    super(physics, scene, vectors, masses, physicsPack, lines, triangles);
   }
 }

@@ -5,8 +5,8 @@ import { Force } from './force';
 import type { PhysicsCollection } from '../physicsCollection';
 import type { PhysicsBody } from '../../body/physicsBody';
 
-const BUFFER = 0.01;
-const C = 50;
+const BUFFER = 0.05;
+const C = 1;
 
 export class Collisions extends Force {
 
