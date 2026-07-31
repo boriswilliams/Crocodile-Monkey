@@ -53,7 +53,7 @@ const physicsEngine = new PhysicsEngine();
 
 const gravity = new Gravity(physicsEngine, 9.8);
 const airResistance = new AirResistance(physicsEngine, 1/5);
-const collisions = new Collisions(physicsEngine, 0.015, 100);
+const collisions = new Collisions(physicsEngine, 0.01, 100);
 const constraints = new Constraints(physicsEngine);
 const damping = new Damping(physicsEngine, 0);
 
@@ -83,7 +83,7 @@ physicsBodies.push(new Triangle(
 physicsBodies.push(new Block(
   physicsEngine,
   scene,
-  { x: -0.2, y: 0.015, z: -0.1 },
+  { x: -0.2, y: -2.015, z: -0.1 },
   physicsPack
 ));
 
@@ -96,8 +96,8 @@ physicsBodies.push(new Point(
 
 // Animate
 
-const PHYSICS_TIMESTEP = 1 / 10_000; 
-const REALITY_TIMESTEP = 1 /  1_000;
+const PHYSICS_TIMESTEP = 1 / 240; 
+const REALITY_TIMESTEP = 1 / 240;
 const MAX_DELTA = 0.25;
 
 let lastTime: number;

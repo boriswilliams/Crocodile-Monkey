@@ -38,46 +38,66 @@ export class Collisions extends Force {
     
     for (const { key: tkey, forces: tforces } of this.getAll()) {
 
-      const triangles = this.triangles.get(tkey);
-      if (triangles) {
+      const triangleIndexArrays = this.triangles.get(tkey);
+      if (!triangleIndexArrays) continue;
+      const triangles = triangleIndexArrays.map(
+        indexArray => indexArray.map(
+          index => this.positions.get(tkey)![index]
+        )
+      ).map(
+        ([a, b, c]) => new Triangle(b, a, c)
+      );
 
-        for (const { key: pkey, forces: pforces } of this.getAll()) {
+      for (const { key: pkey, forces: pforces } of this.getAll()) {
 
-          const positions = this.positions.get(pkey)!;
+        const positions = this.positions.get(pkey)!;
+        
+        for (let p = 0; p < positions.length; p++) {
+
+          const v = positions[p];
+
+          let inside = true;
+          let bottomBuffer = -this.buffer;
+
+          if (tkey === pkey)
+            inside = false;
+          else
+            for (let t = 0; t < triangles.length; t++) {
+              const triangle = triangles[t];
+              inside = inside && triangle.isFrontFacing(v)
+            }
 
           for (let t = 0; t < triangles.length; t++) {
-            const tvis = triangles[t];
-            const [a, b, c] = tvis.map(vertex => this.positions.get(tkey)![vertex]);
-            const triangle = new Triangle(b, a, c);
+            const triangle = triangles[t];
             const normal = new Vector3();
             triangle.getNormal(normal);
+
+            if (tkey === pkey && triangleIndexArrays[t].includes(p)) continue;
+
+            const toPoint = new Vector3().subVectors(v, triangle.a);
+            const distance = toPoint.dot(normal);
+
+            if (inside)
+              bottomBuffer = distance;
+            else
+              if (distance < -this.buffer || this.buffer < distance)
+                continue;
+
+            const projectedPoint = new Vector3().copy(v).addScaledVector(normal, -distance);
+
+            const closestPoint = new Vector3();
+            triangle.closestPointToPoint(projectedPoint, closestPoint);
+
+            if (projectedPoint.distanceTo(closestPoint) > this.buffer) continue
+
+            const force = normal // Denominator is negative
+              .multiplyScalar((distance + bottomBuffer) / (bottomBuffer + bottomBuffer))
+              .multiplyScalar(this.strength);
+
+            pforces[p].add(force);
             
-            for (let p = 0; p < positions.length; p++) {
-
-              if (tkey === pkey && tvis.includes(p)) continue;
-
-              const v = positions[p];
-
-              const toPoint = new Vector3().subVectors(v, a);
-              const distance = toPoint.dot(normal);
-              if (distance < -this.buffer || this.buffer < distance) continue;
-
-              const projectedPoint = new Vector3().copy(v).addScaledVector(normal, -distance);
-
-              const closestPoint = new Vector3();
-              triangle.closestPointToPoint(projectedPoint, closestPoint);
-
-              if (projectedPoint.distanceTo(closestPoint) > this.buffer) continue
-
-              const force = normal
-                .multiplyScalar((distance + this.buffer) / (this.buffer + this.buffer))
-                .multiplyScalar(this.strength);
-
-              pforces[p].add(force);
-              
-              force.divideScalar(3);
-              triangles[t].map(v => tforces![v]).forEach(v => v.sub(force));
-            }
+            force.divideScalar(3);
+            triangleIndexArrays[t].map(v => tforces![v]).forEach(v => v.sub(force));
           }
         }
       }
