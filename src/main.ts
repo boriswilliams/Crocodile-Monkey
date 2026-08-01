@@ -11,13 +11,20 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import './style.css';
 
-import { Collisions, Constraints, Damping, Gravity, PhysicsEngine, PhysicsPack } from './physics';
-import { PhysicsBody } from './body/physicsBody';
-import { Triangle } from './body/triangle';
+import {
+  AirResistance,
+  Collisions,
+  Constraints,
+  Damping,
+  Gravity,
+  PhysicsEngine,
+  PhysicsPack
+} from './physics';
+
 import { Block } from './body/block/block';
-import { AirResistance } from './physics/forces/airResistance';
-import { Point } from './body/point';
+import { PhysicsBody } from './body/physicsBody';
 import { Terrain } from './body/terrain';
+import { Triangle } from './body/triangle';
 
 // Stats
 
@@ -53,7 +60,7 @@ const physicsEngine = new PhysicsEngine();
 
 const gravity = new Gravity(physicsEngine, 9.8);
 const airResistance = new AirResistance(physicsEngine, 1/5);
-const collisions = new Collisions(physicsEngine, 0.01, 100);
+const collisions = new Collisions(physicsEngine, 0.01, 100, 1);
 const constraints = new Constraints(physicsEngine);
 const damping = new Damping(physicsEngine, 0);
 
@@ -83,16 +90,16 @@ physicsBodies.push(new Triangle(
 physicsBodies.push(new Block(
   physicsEngine,
   scene,
-  { x: -0.2, y: -2.015, z: -0.1 },
+  { x: -0.2, y: 0.015, z: -0.1 },
   physicsPack
 ));
 
-physicsBodies.push(new Point(
-  physicsEngine,
-  scene,
-  { x: 0.5, y: 2, z: 0.5 },
-  physicsPack
-));
+// physicsBodies.push(new Point(
+//   physicsEngine,
+//   scene,
+//   { x: 0.5, y: 2, z: 0.5 },
+//   physicsPack
+// ));
 
 // Animate
 

@@ -7,24 +7,30 @@ import type { PhysicsBody } from '../../body/physicsBody';
 
 export class Collisions extends Force {
 
-  private buffer: number;
-  private strength: number;
+  private B: number;
+  private N: number;
+  private F: number;
 
   private positions: Map<string, Vector3[]>;
   private triangles: Map<string, [number, number, number][] | undefined>;
 
-  constructor(physicsCollection: PhysicsCollection, buffer: number, strength: number) {
+  constructor(physicsCollection: PhysicsCollection, B: number, N: number, F: number) {
 
     super(physicsCollection);
 
-    this.buffer = buffer;
-    this.strength = strength;
+    this.B = B;
+    this.N = N;
+    this.F = F;
 
     this.positions = new Map();
     this.triangles = new Map();
   }
   
-  public apply(body: PhysicsBody, positions: Vector3[], triangles?: [number, number, number][]): void {
+  public apply(
+    body: PhysicsBody,
+    positions: Vector3[],
+    triangles?: [number, number, number][]
+  ): void {
 
     const key = this.add(body);
 
@@ -34,7 +40,7 @@ export class Collisions extends Force {
 
   run(): void {
 
-    if (this.strength === 0) return;
+    if (this.N === 0) return;
     
     for (const { key: tkey, forces: tforces } of this.getAll()) {
 
@@ -57,7 +63,7 @@ export class Collisions extends Force {
           const v = positions[p];
 
           let inside = true;
-          let bottomBuffer = -this.buffer;
+          let bottomBuffer = -this.B;
 
           if (tkey === pkey)
             inside = false;
@@ -80,7 +86,7 @@ export class Collisions extends Force {
             if (inside)
               bottomBuffer = distance;
             else
-              if (distance < -this.buffer || this.buffer < distance)
+              if (distance < -this.B || this.B < distance)
                 continue;
 
             const projectedPoint = new Vector3().copy(v).addScaledVector(normal, -distance);
@@ -88,19 +94,45 @@ export class Collisions extends Force {
             const closestPoint = new Vector3();
             triangle.closestPointToPoint(projectedPoint, closestPoint);
 
-            if (projectedPoint.distanceTo(closestPoint) > this.buffer) continue
+            if (projectedPoint.distanceTo(closestPoint) > this.B) continue
 
             const force = normal // Denominator is negative
               .multiplyScalar((distance + bottomBuffer) / (bottomBuffer + bottomBuffer))
-              .multiplyScalar(this.strength);
+              .multiplyScalar(this.N);
 
-            pforces[p].add(force);
-            
-            force.divideScalar(3);
-            triangleIndexArrays[t].map(v => tforces![v]).forEach(v => v.sub(force));
+            this.addNormalAndFriction(pforces[p], force, this.engine.velocities.get(pkey)![p]);
+
+            force.divideScalar(-3)
+            triangleIndexArrays[t]
+              .forEach(
+                v => this.addNormalAndFriction(
+                  tforces[v],
+                  force,
+                  this.engine.velocities.get(tkey)![v]
+                )
+              );
           }
         }
       }
     }
+  }
+
+  private addNormalAndFriction(total: Vector3, normal: Vector3, velocity: Vector3) {
+    
+    total.add(normal);
+
+    total.sub(
+      velocity
+        .clone()
+        .sub(
+          velocity
+            .clone()
+            .projectOnVector(
+              normal
+            )
+        ).multiplyScalar(
+          this.F
+        )
+    );
   }
 }
