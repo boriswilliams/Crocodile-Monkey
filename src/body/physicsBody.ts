@@ -12,9 +12,10 @@ export class PhysicsBody {
     physics: PhysicsEngine,
     vectors: Vector3[],
     masses: number[],
+    immune?: boolean
   ) {
 
-    this.physicsKey = physics.addTarget(masses, vectors);
+    this.physicsKey = physics.addTarget(masses, vectors, immune);
     this.graphicsCollections = [];
   }
 

@@ -1,6 +1,26 @@
+import type { Vector3 } from 'three';
+
 import { PhysicsCollection } from './physicsCollection';
 
 export class PhysicsEngine extends PhysicsCollection {
+
+  immunities: Map<string, boolean>;
+
+  constructor() {
+    
+    super();
+
+    this.immunities = new Map();
+  }
+
+  public addTarget(masses: number[], positions: Vector3[], immune?: boolean): string {
+    
+    const key = super.addTarget(masses, positions);
+    
+    this.immunities.set(key, !!immune);
+
+    return key;
+  }
 
   public update(secs: number) {
 
@@ -16,6 +36,8 @@ export class PhysicsEngine extends PhysicsCollection {
       engine.run();
     
     for (const key of this.targets) {
+
+      if (this.immunities.get(key)) continue;
 
       const masses = this.masses.get(key)!;
 
